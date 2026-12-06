@@ -16,8 +16,15 @@ async function allowed(): Promise<boolean> {
   return verifyProfitsToken((await cookies()).get(PROFITS_COOKIE)?.value);
 }
 
-async function readBook(): Promise<Book> {
-  const { data } = await createAdminClient().from("site_content").select("data").eq("key", "accounting").maybeSingle();
+/** Every save rewrites the whole book, so a failed read must NEVER look like an
+    empty book — that would wipe every entry and payment on the next save. */
+const READ_FAILED: Res = { ok: false, error: "Couldn't read the accounting book — nothing was saved. Please try again." };
+async function readBook(): Promise<Book | null> {
+  const { data, error } = await createAdminClient().from("site_content").select("data").eq("key", "accounting").maybeSingle();
+  if (error) {
+    console.error("readBook:", error.message);
+    return null;
+  }
   return { ...EMPTY_BOOK, ...((data?.data as Partial<Book>) ?? {}) };
 }
 
@@ -41,6 +48,7 @@ async function lockError(book: Book, p: Pick<Payment, "partner" | "date"> | unde
 export async function bookAdd<L extends ListName>(list: L, item: Omit<ListItem[L], "id">): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
+  if (!book) return READ_FAILED;
   if (list === "payments") {
     const p = item as Omit<Payment, "id">;
     if (p.kind === "adjustment" && !p.note?.trim()) return { ok: false, error: "An adjustment needs a reason (write it in Note)." };
@@ -54,6 +62,7 @@ export async function bookAdd<L extends ListName>(list: L, item: Omit<ListItem[L
 export async function bookDelete(list: ListName, id: string): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
+  if (!book) return READ_FAILED;
   if (list === "payments") {
     const locked = await lockError(book, book.payments.find((x) => x.id === id));
     if (locked) return { ok: false, error: locked };
@@ -65,6 +74,7 @@ export async function bookDelete(list: ListName, id: string): Promise<Res> {
 export async function bookUpdate<L extends "payments" | "expenses">(list: L, id: string, patch: Partial<Omit<ListItem[L], "id">>): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
+  if (!book) return READ_FAILED;
   if (list === "payments") {
     const cur = book.payments.find((x) => x.id === id);
     // A receipt can always be attached; amounts/dates in an agreed month can't change.
@@ -99,7 +109,9 @@ export async function uploadReceipt(formData: FormData): Promise<Res & { path?: 
 export async function setTaxRate(rate: number): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   if (!(rate >= 0 && rate <= 100)) return { ok: false, error: "Tax rate must be between 0 and 100." };
-  return writeBook({ ...(await readBook()), taxRate: rate });
+  const book = await readBook();
+  if (!book) return READ_FAILED;
+  return writeBook({ ...book, taxRate: rate });
 }
 
 /** Save edits from the log. Keys: o:<order>, t:<transfer>, e:<entry>.
@@ -113,6 +125,7 @@ export async function saveRow(
 
   if (kind === "e") {
     const book = await readBook();
+    if (!book) return READ_FAILED;
     const i = book.entries.findIndex((e) => e.id === id);
     if (i < 0) return { ok: false, error: "Entry not found." };
     book.entries[i] = { ...book.entries[i], ...(patch as Partial<LedgerEntry>) };

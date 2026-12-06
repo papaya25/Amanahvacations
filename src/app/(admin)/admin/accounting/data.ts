@@ -35,7 +35,9 @@ import {
 
 async function readDoc<T>(key: string): Promise<T | null> {
   if (!adminConfigured) return null;
-  const { data } = await createAdminClient().from("site_content").select("data").eq("key", key).maybeSingle();
+  const { data, error } = await createAdminClient().from("site_content").select("data").eq("key", key).maybeSingle();
+  // A failed read must not show (or freeze) numbers built from an empty book.
+  if (error) throw new Error(`Couldn't load ${key}: ${error.message}`);
   return (data?.data as T) ?? null;
 }
 
