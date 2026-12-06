@@ -11,6 +11,8 @@ import {
   SERVICE_TYPES,
   SOURCES,
   buildBalances,
+  cancunToday,
+  isLocked,
   periodStatement,
   type BalanceLine,
   matchPartner,
@@ -32,7 +34,7 @@ const monthLabel = (m: string) =>
   new Date(`${m}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 const dayLabel = (d: string) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : "—";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = cancunToday;
 const usd = (n: number, rate: number) => `${n < 0 ? "−" : ""}US$${Math.abs(Math.round(n / rate)).toLocaleString("en-US")}`;
 
 /* ── Export for the accountant: CSV (opens directly in Excel) ──────────── */
@@ -124,6 +126,7 @@ const btnGhost =
   "rounded-full border border-sand bg-white px-3.5 py-1.5 text-[12px] font-semibold text-ink transition hover:border-forest disabled:opacity-40";
 
 const TABS = [
+  { id: "overview", label: "Where we stand" },
   { id: "log", label: "Monthly log" },
   { id: "balances", label: "Who owes whom" },
   { id: "payments", label: "Payments in / out" },
@@ -134,7 +137,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default function AccountingClient({ rows, book, partners, rateUSD, receiptUrls }: AccountingData) {
-  const [tab, setTab] = useState<Tab>("log");
+  const [tab, setTab] = useState<Tab>("overview");
   const [payDraft, setPayDraft] = useState<Partial<Payment> | null>(null);
   const tax = book.taxRate;
   const partnerNames = partners.map((p) => p.name);
@@ -154,6 +157,7 @@ export default function AccountingClient({ rows, book, partners, rateUSD, receip
           </button>
         ))}
       </div>
+      {tab === "overview" && <OverviewTab rows={rows} book={book} partners={partners} />}
       {tab === "log" && <LogTab rows={rows} book={book} tax={tax} rate={rateUSD} partners={partners} />}
       {tab === "balances" && (
         <BalancesTab
@@ -166,7 +170,7 @@ export default function AccountingClient({ rows, book, partners, rateUSD, receip
           }}
         />
       )}
-      {tab === "payments" && <PaymentsTab book={book} partnerNames={partnerNames} draft={payDraft} receiptUrls={receiptUrls} />}
+      {tab === "payments" && <PaymentsTab book={book} partners={partners} partnerNames={partnerNames} draft={payDraft} receiptUrls={receiptUrls} />}
       {tab === "commissions" && <CommissionsTab rows={rows} book={book} partners={partners} />}
       {tab === "year" && <YearTab rows={rows} book={book} partners={partners} rate={rateUSD} />}
       {tab === "expenses" && <ExpensesTab book={book} rate={rateUSD} receiptUrls={receiptUrls} />}
@@ -591,9 +595,10 @@ function EntryForm({ partners, onDone }: { partners: Partner[]; onDone: () => vo
 function BalancesTab({
   rows, book, partners, onSettle,
 }: { rows: AcctRow[]; book: Book; partners: Partner[]; onSettle: (d: Partial<Payment>) => void }) {
-  const all = buildBalances(rows, book.payments, partners).filter((b) => b.partnerId || b.lines.length || b.upcoming.length);
+  const all = buildBalances(rows, book.payments, partners, cancunToday(), book.closes).filter((b) => b.partnerId || b.lines.length || b.upcoming.length);
   // Month by month like the Excel sheets (each month starts where the last ended), or a whole year.
-  const thisMonth = new Date().toISOString().slice(0, 7);
+  const thisMonth = cancunToday().slice(0, 7);
+  const { busy, error, run } = useRun();
   const first = all.flatMap((b) => b.lines.map((l) => l.date.slice(0, 7))).filter(Boolean).sort()[0] ?? thisMonth;
   const months: string[] = [];
   for (let m = thisMonth; m >= first; m = prevMonth(m)) months.push(m);
@@ -620,7 +625,7 @@ function BalancesTab({
       </div>
       <Box
         title={`Balances by partner — ${isYear ? year : monthLabel(year)}`}
-        desc="Only tours and transfers that have happened count; upcoming ones are listed under the balance. A client who paid THEM (their card terminal, cash) → they owe you your profit. A client who paid YOU (Stripe, PayPal, Wise) → you owe them their cost. Commission they earn is in “You owe them”, commission you send is in “You paid them” (detail in the Commissions tab)."
+        desc="Only services that have happened count; upcoming ones are listed under the balance. They owe you: their guests' transfers and services (TutCasa), or your profit when a client paid them directly (cash, their card terminal). You owe them: their cost when a client paid you (Stripe, PayPal, Wise) and the commission they earned. At the end of each month, send the statement to the partner and click “Mark agreed” once they confirm — that month is then locked and the next one starts from the agreed number."
         right={
           <select value={year} onChange={(e) => { setYear(e.target.value); setOpen(null); }} aria-label="Month or year" className="rounded-full border border-sand bg-white px-4 py-2 text-[13px] text-ink outline-none focus:border-forest">
             <optgroup label="Month">{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</optgroup>
@@ -632,7 +637,7 @@ function BalancesTab({
           <table className="min-w-full border-collapse">
             <thead>
               <tr>
-                {["Partner", `From last ${span}`, "They owe you (clients paid them)", "You owe them (clients paid you)", "They paid you", "You paid them", current ? "Balance now" : `End of ${span}`, ""].map((h, i) => (
+                {["Partner", `From last ${span}`, "They owe you", "You owe them", "They paid you", "You paid them", current ? "Balance now" : `End of ${span}`, "Agreed", ""].map((h, i) => (
                   <th key={h + i} className={`${th} ${i > 0 ? "text-right" : ""}`}>{h}</th>
                 ))}
               </tr>
@@ -646,6 +651,11 @@ function BalancesTab({
                         {open === b.name ? "▾" : "▸"} {b.name}
                       </button>
                       {!b.partnerId && <span className="ml-1.5 text-[10.5px] font-normal text-sage">(not in Partners)</span>}
+                      {b.agreed && b.drift !== 0 && (
+                        <span className="mt-0.5 block max-w-[260px] whitespace-normal text-[11px] font-normal text-terracotta">
+                          Records inside the agreed period changed by {b.drift > 0 ? "+" : "−"}{mx(Math.abs(b.drift))} since you agreed. The agreed number still counts — if the change is real, add an adjustment.
+                        </span>
+                      )}
                     </td>
                     <td className={tdr}>{owe(st.broughtForward)}</td>
                     <td className={tdr}>{st.owesUs ? mx(st.owesUs) : "—"}</td>
@@ -656,10 +666,41 @@ function BalancesTab({
                       {owe(st.carried)}
                       {current && b.upcoming.length > 0 && (() => {
                         const up = b.upcoming.reduce((s, l) => s + l.amount, 0);
+                        const advance = st.carried < 0 && up > 0 ? Math.min(-st.carried, up) : 0;
                         return (
                           <span className="mt-0.5 block text-[11.5px] font-normal text-sage">
+                            {advance > 0 && <>includes {mx(advance)} they paid in advance · </>}
                             {b.upcoming.length} upcoming ({up > 0 ? "+" : "−"}{mx(Math.abs(up))}) → after: {owe(st.carried + up)}
                           </span>
+                        );
+                      })()}
+                    </td>
+                    <td className={`${td} text-[12px]`}>
+                      {(() => {
+                        if (isYear) return null;
+                        const close = book.closes.find((c) => c.month === year && matchPartner(c.partner, partners)?.name === (matchPartner(b.name, partners)?.name ?? c.partner));
+                        if (close)
+                          return (
+                            <span className="text-forest">
+                              ✓ Agreed {dayLabel(close.agreedOn)}{" "}
+                              <button className="ml-1 text-sage underline underline-offset-2 hover:text-terracotta" disabled={busy} onClick={() => confirm(`Reopen ${monthLabel(year)} with ${b.name}? It will no longer be locked.`) && run(() => bookDelete("closes", close.id))}>
+                                reopen
+                              </button>
+                            </span>
+                          );
+                        if (b.agreed && year <= b.agreed.month) return <span className="text-sage">🔒 locked</span>;
+                        if (year >= thisMonth) return <span className="text-sage">month still open</span>;
+                        return (
+                          <button
+                            className="font-semibold text-forest underline underline-offset-2"
+                            disabled={busy}
+                            onClick={() =>
+                              confirm(`${b.name} agreed that at the end of ${monthLabel(year)} ${st.carried === 0 ? "nobody owes anything" : st.carried > 0 ? `they owe you ${mx(st.carried)}` : `you owe them ${mx(-st.carried)}`}?\n\nThis locks ${monthLabel(year)} and everything before it for ${b.name}.`) &&
+                              run(() => bookAdd("closes", { partner: b.name, month: year, balance: st.carried, agreedOn: today(), note: "" }))
+                            }
+                          >
+                            Mark agreed
+                          </button>
                         );
                       })()}
                     </td>
@@ -676,8 +717,8 @@ function BalancesTab({
                   </tr>
                   {open === b.name && (
                     <tr>
-                      <td colSpan={8} className="border-b border-sand bg-cream/60 px-3 py-3">
-                        <BalanceLines start={st.broughtForward} lines={st.lines} span={span} upcoming={current ? b.upcoming : []} />
+                      <td colSpan={9} className="border-b border-sand bg-cream/60 px-3 py-3">
+                        <BalanceLines start={st.broughtForward} lines={st.lines} span={span} upcoming={current ? b.upcoming : []} agreed={st.afterClose && b.agreed ? `agreed with ${b.name} for ${monthLabel(b.agreed.month)}` : ""} />
                       </td>
                     </tr>
                   )}
@@ -687,8 +728,9 @@ function BalancesTab({
           </table>
         </div>
         <p className="mt-3 text-[12px] text-sage">
-          Like your monthly sheets: each month starts with what was owed at the end of the month before. No typed-in opening numbers: everything comes from the bookings and payments on record (July–August spreadsheet lines included), so each amount can be traced to a line.
+          Each month starts with what was owed at the end of the month before — after you mark a month agreed, from the agreed number. Bookings keep the cost and commission they had when they happened, so changing the cost table later never rewrites old months. Mistakes found later go in as an adjustment (Payments → For: Adjustment) with the reason.
         </p>
+        {error && <p className="mt-2 text-[12px] font-medium text-terracotta">{error}</p>}
       </Box>
     </>
   );
@@ -700,30 +742,43 @@ const prevMonth = (m: string) => {
 };
 
 /** Everything behind one partner's balance, with the running total. */
-function BalanceLines({ start, lines, span, upcoming }: { start: number; lines: BalanceLine[]; span: string; upcoming: BalanceLine[] }) {
+const SECTION: Record<BalanceLine["section"], [string, string]> = {
+  theyOwe: ["They owe us", "bg-forest/10 text-forest"],
+  theirCost: ["Their cost", "bg-terracotta/10 text-terracotta"],
+  commission: ["Commission", "bg-terracotta/10 text-terracotta"],
+  payment: ["Payment", "bg-sand text-ink"],
+  adjustment: ["Adjustment", "bg-amber-100 text-amber-800"],
+};
+
+function BalanceLines({ start, lines, span, upcoming, agreed }: { start: number; lines: BalanceLine[]; span: string; upcoming: BalanceLine[]; agreed: string }) {
   let run = start;
+  const subtotals = (Object.keys(SECTION) as BalanceLine["section"][])
+    .map((k) => [k, lines.filter((l) => l.section === k).reduce((s, l) => s + l.amount, 0)] as const)
+    .filter(([, v]) => v !== 0);
   const say = (n: number) => (n > 0 ? `owes you ${mx(n)}` : n < 0 ? `you owe ${mx(-n)}` : "settled");
   return (
     <table className="min-w-full border-collapse text-[12.5px]">
       <thead>
-        <tr>{["Date", "What", "Effect", "Balance after"].map((h, i) => <th key={h} className={`${th} ${i > 1 ? "text-right" : ""}`}>{h}</th>)}</tr>
+        <tr>{["Date", "Kind", "What", "Effect", "Balance after"].map((h, i) => <th key={h} className={`${th} ${i > 2 ? "text-right" : ""}`}>{h}</th>)}</tr>
       </thead>
       <tbody>
         <tr>
           <td className={td} />
-          <td className={`${td} text-sage`}>From last {span}</td>
+          <td className={td} />
+          <td className={`${td} text-sage`}>From last {span}{agreed ? ` (${agreed})` : ""}</td>
           <td className={tdr} />
           <td className={tdr}>{say(start)}</td>
         </tr>
         {lines.length === 0 && (
-          <tr><td className={td} /><td className={`${td} italic text-sage`} colSpan={3}>Nothing yet.</td></tr>
+          <tr><td className={td} /><td className={`${td} italic text-sage`} colSpan={4}>Nothing yet.</td></tr>
         )}
         {lines.map((l, i) => {
           run += l.amount;
           return (
             <tr key={i}>
               <td className={`${td} whitespace-nowrap`}>{l.date}</td>
-              <td className={td}>{l.label}</td>
+              <td className={td}><span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${SECTION[l.section][1]}`}>{SECTION[l.section][0]}</span></td>
+              <td className={`${td} whitespace-normal`}>{l.label}</td>
               <td className={`${tdr} ${l.amount < 0 ? "text-terracotta" : "text-forest"}`}>{l.amount > 0 ? "+" : "−"}{mx(Math.abs(l.amount))}</td>
               <td className={tdr}>{say(run)}</td>
             </tr>
@@ -732,19 +787,154 @@ function BalanceLines({ start, lines, span, upcoming }: { start: number; lines: 
         {upcoming.map((l, i) => (
           <tr key={`u${i}`} className="text-sage">
             <td className={`${td} whitespace-nowrap`}>{l.date}</td>
-            <td className={td}>Upcoming — {l.label}</td>
+            <td className={td}>Upcoming</td>
+            <td className={`${td} whitespace-normal`}>{l.label}</td>
             <td className={tdr}>({l.amount > 0 ? "+" : "−"}{mx(Math.abs(l.amount))})</td>
             <td className={`${tdr} italic`}>counts after it happens</td>
           </tr>
         ))}
+        {subtotals.length > 0 && (
+          <tr>
+            <td className={td} />
+            <td className={`${td} whitespace-normal text-[11.5px] text-sage`} colSpan={4}>
+              This {span}: {subtotals.map(([k, v]) => `${SECTION[k][0]} ${v > 0 ? "+" : "−"}${mx(Math.abs(v))}`).join(" · ")}
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   );
 }
 
+/* ── Tab 0: where we stand (all partners + cash flow) ──────────────────── */
+
+function OverviewTab({ rows, book, partners }: { rows: AcctRow[]; book: Book; partners: Partner[] }) {
+  const now = cancunToday();
+  const all = buildBalances(rows, book.payments, partners, now, book.closes).filter((b) => b.partnerId || b.lines.length || b.upcoming.length);
+  const sumL = (ls: BalanceLine[]) => ls.reduce((s, l) => s + l.amount, 0);
+  const owedToUs = all.filter((b) => b.balance > 0).reduce((s, b) => s + b.balance, 0);
+  const weOwe = all.filter((b) => b.balance < 0).reduce((s, b) => s - b.balance, 0);
+  const owe = (n: number) =>
+    n === 0 ? <span className="text-sage">settled</span> : n > 0 ? <span className="text-forest">owes you {mx(n)}</span> : <span className="text-terracotta">you owe {mx(-n)}</span>;
+
+  // Cash flow = money that actually moved. A booking a partner collected only
+  // shows up when that partner pays you.
+  const isUs = (n: string) => !n.trim() || /^amanah/i.test(n.trim());
+  type Cash = { clients: number; partnersIn: number; partnersOut: number; bought: number; expenses: number };
+  const flow = new Map<string, Cash>();
+  const at = (d: string) => {
+    const m = d.slice(0, 7);
+    if (!flow.has(m)) flow.set(m, { clients: 0, partnersIn: 0, partnersOut: 0, bought: 0, expenses: 0 });
+    return flow.get(m)!;
+  };
+  for (const r of rows) {
+    const paid = r.paidOn ?? r.date;
+    if (isUs(r.collectedBy) && r.charged && paid <= now) at(paid).clients += r.charged - r.fee;
+    if (r.date > now) continue;
+    if (r.parts?.length) r.parts.filter((x) => isUs(x.partner)).forEach((x) => (at(r.date).bought += x.cost));
+    else if (isUs(r.provider) && r.cost) at(r.date).bought += r.cost;
+  }
+  for (const p of book.payments) {
+    if (p.kind === "adjustment" || p.date > now) continue;
+    if (p.direction === "received") at(p.date).partnersIn += p.amount;
+    else at(p.date).partnersOut += p.amount;
+  }
+  for (const e of book.expenses) if (e.date <= now) at(e.date).expenses += e.amount;
+  let running = 0;
+  const months = [...flow.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([m, c]) => {
+      const net = c.clients + c.partnersIn - c.partnersOut - c.bought - c.expenses;
+      running += net;
+      return { m, ...c, net, running };
+    });
+  const year = now.slice(0, 4);
+  const yearNet = months.filter((x) => x.m.startsWith(year)).reduce((s, x) => s + x.net, 0);
+
+  return (
+    <>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Partners owe you" value={mx(owedToUs)} hint="services that happened" />
+        <Stat label="You owe partners" value={mx(weOwe)} bad={weOwe > 0} hint="services that happened" />
+        <Stat label="Net with partners" value={mx(owedToUs - weOwe)} bad={owedToUs - weOwe < 0} hint={owedToUs - weOwe >= 0 ? "in your favour" : "you owe more than you're owed"} />
+        <Stat label={`Cash flow ${year}`} value={mx(yearNet)} bad={yearNet < 0} hint="money in − money out" />
+      </div>
+
+      <Box title="Balance with every partner" desc="Today's balance (only services that happened), what's booked and not done yet, and where each partner lands once those happen. Open “Who owes whom” for the full statement of one partner.">
+        <div className="overflow-x-auto">
+          <table className="min-w-full border-collapse">
+            <thead>
+              <tr>{["Partner", "Balance today", "Booked, not done yet", "After those", "Last agreed"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {[...all].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)).map((b) => {
+                const up = sumL(b.upcoming);
+                return (
+                  <tr key={b.name}>
+                    <td className={`${td} font-semibold`}>{b.name}</td>
+                    <td className={tdr}>{owe(b.balance)}</td>
+                    <td className={tdr}>{b.upcoming.length ? `${b.upcoming.length} · ${up > 0 ? "+" : "−"}${mx(Math.abs(up))}` : "—"}</td>
+                    <td className={`${tdr} font-semibold`}>{owe(b.balance + up)}</td>
+                    <td className={tdr}>{b.agreed ? `${monthLabel(b.agreed.month)} (${dayLabel(b.agreed.agreedOn)})` : <span className="text-sage">not yet</span>}</td>
+                  </tr>
+                );
+              })}
+              <tr className="bg-cream/60">
+                <td className={`${td} font-semibold`}>All partners</td>
+                <td className={`${tdr} font-semibold`}>{owe(owedToUs - weOwe)}</td>
+                <td className={tdr}>{mx(all.reduce((s, b) => s + sumL(b.upcoming), 0))}</td>
+                <td className={`${tdr} font-semibold`}>{owe(all.reduce((s, b) => s + b.balance + sumL(b.upcoming), 0))}</td>
+                <td className={td} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Box>
+
+      <Box
+        title="Cash flow by month"
+        desc="Money that actually came in and went out. Clients who paid you (Stripe, PayPal, Wise, bank, your cash) count the day they paid, after Stripe/PayPal fees. Money a partner collected only counts when the partner pays you. “Bought ourselves” = costs you paid directly (park tickets, the chef, Amanah's part of packages) on the service date."
+      >
+        {months.length === 0 ? (
+          <p className="text-[13px] italic text-sage">Nothing yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse">
+              <thead>
+                <tr>
+                  {["Month", "Clients paid you", "Partners paid you", "You paid partners", "Bought ourselves", "Business expenses", "Net this month", "Running total"].map((h, i) => (
+                    <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {months.map((x) => (
+                  <tr key={x.m}>
+                    <td className={`${td} font-medium`}>{monthLabel(x.m)}</td>
+                    <td className={tdr}>{x.clients ? mx(x.clients) : "—"}</td>
+                    <td className={tdr}>{x.partnersIn ? mx(x.partnersIn) : "—"}</td>
+                    <td className={`${tdr} ${x.partnersOut ? "text-terracotta" : ""}`}>{x.partnersOut ? `−${mx(x.partnersOut)}` : "—"}</td>
+                    <td className={`${tdr} ${x.bought ? "text-terracotta" : ""}`}>{x.bought ? `−${mx(x.bought)}` : "—"}</td>
+                    <td className={`${tdr} ${x.expenses ? "text-terracotta" : ""}`}>{x.expenses ? `−${mx(x.expenses)}` : "—"}</td>
+                    <td className={`${tdr} font-semibold ${neg(x.net)}`}>{mx(x.net)}</td>
+                    <td className={`${tdr} ${neg(x.running)}`}>{mx(x.running)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-3 text-[12px] text-sage">
+          Where you stand overall today: cash flow so far {mx(running)} {owedToUs - weOwe >= 0 ? "+" : "−"} {mx(Math.abs(owedToUs - weOwe))} {owedToUs - weOwe >= 0 ? "partners still owe you" : "you still owe partners"} = <strong className="text-ink">{mx(running + owedToUs - weOwe)}</strong>.
+        </p>
+      </Box>
+    </>
+  );
+}
+
 /* ── Tab 3: payments received / made ──────────────────────────────────── */
 
-function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; partnerNames: string[]; draft: Partial<Payment> | null; receiptUrls: Record<string, string> }) {
+function PaymentsTab({ book, partners, partnerNames, draft, receiptUrls }: { book: Book; partners: Partner[]; partnerNames: string[]; draft: Partial<Payment> | null; receiptUrls: Record<string, string> }) {
   const blank: Omit<Payment, "id"> = {
     date: today(), partner: partnerNames[0] ?? "", direction: "received", kind: "settlement", method: "Bank transfer", amount: 0, note: "",
     ...(draft ?? {}),
@@ -758,12 +948,14 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
     setF({ ...blank, partner: f.partner, amount: 0, note: "", receipt: undefined });
   };
   const list = [...book.payments].sort((a, b) => b.date.localeCompare(a.date));
-  const inTotal = list.filter((p) => p.direction === "received").reduce((s, p) => s + p.amount, 0);
-  const outTotal = list.filter((p) => p.direction === "made").reduce((s, p) => s + p.amount, 0);
+  const money = list.filter((p) => p.kind !== "adjustment");
+  const inTotal = money.filter((p) => p.direction === "received").reduce((s, p) => s + p.amount, 0);
+  const outTotal = money.filter((p) => p.direction === "made").reduce((s, p) => s + p.amount, 0);
+  const adj = f.kind === "adjustment";
 
   return (
     <>
-      <Box title={editId ? "Edit payment" : "Record a payment"} desc="Money a partner paid you (e.g. TutCasa paying for transfers) or money you paid a partner (a driver's cost, a commission).">
+      <Box title={editId ? "Edit payment" : "Record a payment"} desc="Money a partner paid you (e.g. TutCasa paying for transfers) or money you paid a partner (a driver's cost, a commission). Found a mistake? Never change a real payment — choose For: Adjustment and write the reason.">
         <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
           <div><span className={labelCls}>Date</span><input type="date" className={inputCls} value={f.date} onChange={(e) => set("date", e.target.value)} /></div>
           <div>
@@ -774,8 +966,8 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
           <div>
             <span className={labelCls}>Direction</span>
             <select className={inputCls} value={f.direction} onChange={(e) => set("direction", e.target.value)}>
-              <option value="received">They paid us</option>
-              <option value="made">We paid them</option>
+              <option value="received">{adj ? "We owe them more" : "They paid us"}</option>
+              <option value="made">{adj ? "They owe us more" : "We paid them"}</option>
             </select>
           </div>
           <div>
@@ -783,6 +975,7 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
             <select className={inputCls} value={f.kind} onChange={(e) => set("kind", e.target.value)}>
               <option value="settlement">Services / balance</option>
               <option value="commission">Commission</option>
+              <option value="adjustment">Adjustment (correction, no money)</option>
             </select>
           </div>
           <div>
@@ -792,19 +985,19 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
             </select>
           </div>
           <div><span className={labelCls}>Amount (MXN)</span><input type="number" className={inputCls} value={f.amount || ""} onChange={(e) => set("amount", Number(e.target.value) || 0)} /></div>
-          <div><span className={labelCls}>Note</span><input className={inputCls} value={f.note} onChange={(e) => set("note", e.target.value)} /></div>
+          <div><span className={labelCls}>{adj ? "Reason (required)" : "Note"}</span><input className={inputCls} value={f.note} onChange={(e) => set("note", e.target.value)} /></div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {f.receipt ? <span className="text-[12px] text-forest">Receipt attached ✓</span> : <ReceiptPicker onUploaded={(path) => set("receipt", path)} />}
           <button
             className={btn}
-            disabled={busy || !f.partner.trim() || !(f.amount > 0)}
+            disabled={busy || !f.partner.trim() || !(f.amount > 0) || (adj && !f.note.trim())}
             onClick={() => {
               const { id: _id, ...data } = f as Payment;
               run(() => (editId ? bookUpdate("payments", editId, data) : bookAdd("payments", data)), reset);
             }}
           >
-            {busy ? "Saving…" : editId ? "Save changes" : "Record payment"}
+            {busy ? "Saving…" : editId ? "Save changes" : adj ? "Record adjustment" : "Record payment"}
           </button>
           {editId && <button className={btnGhost} onClick={reset}>Cancel</button>}
           {error && <span className="text-[12px] font-medium text-terracotta">{error}</span>}
@@ -826,11 +1019,17 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
                     <td className={td}>{p.date}</td>
                     <td className={`${td} font-medium`}>{p.partner}</td>
                     <td className={td}>
-                      <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${p.direction === "received" ? "bg-forest/10 text-forest" : "bg-terracotta/10 text-terracotta"}`}>
-                        {p.direction === "received" ? "IN" : "OUT"}
-                      </span>
+                      {p.kind === "adjustment" ? (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">ADJ</span>
+                      ) : (
+                        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${p.direction === "received" ? "bg-forest/10 text-forest" : "bg-terracotta/10 text-terracotta"}`}>
+                          {p.direction === "received" ? "IN" : "OUT"}
+                        </span>
+                      )}
                     </td>
-                    <td className={td}>{p.kind === "commission" ? "Commission" : "Services"}</td>
+                    <td className={td}>
+                      {p.kind === "adjustment" ? (p.direction === "made" ? "Adjustment: they owe more" : "Adjustment: we owe more") : p.kind === "commission" ? "Commission" : "Services"}
+                    </td>
                     <td className={td}>{p.method}</td>
                     <td className={tdr}>{mx(p.amount)}</td>
                     <td className={`${td} text-sage`}>{p.note}</td>
@@ -842,12 +1041,18 @@ function PaymentsTab({ book, partnerNames, draft, receiptUrls }: { book: Book; p
                       )}
                     </td>
                     <td className={`${td} whitespace-nowrap`}>
-                      <button className="mr-3 text-[12px] font-semibold text-forest hover:underline" onClick={() => { setEditId(p.id); setF({ ...p }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                        Edit
-                      </button>
-                      <button className="text-[12px] text-sage hover:text-terracotta" disabled={busy} onClick={() => confirm("Delete this payment?") && run(() => bookDelete("payments", p.id))}>
-                        Delete
-                      </button>
+                      {isLocked(book.closes, p.partner, p.date, partners) ? (
+                        <span className="text-[12px] text-sage" title="This month is agreed with the partner — corrections go in as an adjustment">🔒 agreed</span>
+                      ) : (
+                        <>
+                          <button className="mr-3 text-[12px] font-semibold text-forest hover:underline" onClick={() => { setEditId(p.id); setF({ ...p }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                            Edit
+                          </button>
+                          <button className="text-[12px] text-sage hover:text-terracotta" disabled={busy} onClick={() => confirm("Delete this payment?") && run(() => bookDelete("payments", p.id))}>
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -882,14 +1087,14 @@ function CommissionsTab({ rows, book, partners }: { rows: AcctRow[]; book: Book;
           <Box
             key={a.id}
             title={`${a.name} — commission`}
-            desc={`${a.commissionPct}% on tours, packages and parks${a.commissionPctGroup ? ` (${a.commissionPctGroup}% from ${a.commissionGroupFrom} people)` : ""}. Record a payment with “For: Commission” when you pay it.`}
-            right={<Stat label="Still to pay" value={mx(running)} bad={running > 0} />}
+            desc={`${a.commissionPct}% on tours, packages and parks${a.commissionPctGroup ? ` (${a.commissionPctGroup}% from ${a.commissionGroupFrom} people)` : ""}. This is the detail only: the commission is already counted in ${a.name}'s balance in “Who owes whom” — settle it there, together with everything else, so it's never paid twice.`}
+            right={<Stat label="Earned, not sent yet" value={mx(running)} hint={`already inside ${a.name}'s balance`} />}
           >
             {table.length === 0 ? (
               <p className="text-[13px] italic text-sage">Nothing yet.</p>
             ) : (
               <table className="mb-4 min-w-full border-collapse">
-                <thead><tr>{["Month", "Earned", "Paid", "Still to pay"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+                <thead><tr>{["Month", "Earned", "Sent", "Not sent yet (in the balance)"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
                 <tbody>
                   {table.map((t) => (
                     <tr key={t.m}>

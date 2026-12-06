@@ -66,7 +66,7 @@ async function applyStatus(
     return { ok: false, error: "TutCasa didn't accept the update — try again in a moment." };
   }
   const supabase = createAdminClient();
-  await supabase
+  let q = supabase
     .from("tutcasa_transfers")
     .update(
       result === "gone"
@@ -74,6 +74,9 @@ async function applyStatus(
         : { ...localPatch, updated_at: new Date().toISOString() }
     )
     .eq("transfer_id", transferId);
+  // A ride that already happened stays in the books even if TutCasa deleted its copy.
+  if (result === "gone") q = q.neq("status", "done");
+  await q;
   revalidatePath("/admin/tutcasa-transfers");
   if (result === "gone") {
     return { ok: false, error: "This transfer no longer exists on TutCasa — closed here." };
@@ -119,7 +122,8 @@ export async function updateTransfer(
   const supabase = createAdminClient();
   // "Came from" lives with the other accounting fields in acct.
   const { data: cur } = await supabase.from("tutcasa_transfers").select("acct").eq("transfer_id", transferId).maybeSingle();
-  const { collectedBy: _old, ...prev } = (cur?.acct as Record<string, unknown>) ?? {};
+  // Edited details (people, price…) → drop the frozen accounting snapshot so it re-freezes.
+  const { collectedBy: _old, frozen: _fz, ...prev } = (cur?.acct as Record<string, unknown>) ?? {};
   const acct = {
     ...prev,
     ...(input.source ? { source: input.source } : {}),

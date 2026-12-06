@@ -41,12 +41,20 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
+  // A ride that already happened is in the books: a resend can update the
+  // guest details but never reopen it or move its date.
+  const { data: prev } = await supabase
+    .from("tutcasa_transfers")
+    .select("status, travel_date")
+    .eq("transfer_id", transferId)
+    .maybeSingle();
+  const finished = prev?.status === "done";
   const { error } = await supabase.from("tutcasa_transfers").upsert(
     {
       transfer_id: transferId,
       ref,
       full_name: fullName,
-      travel_date: str(body.travelDate),
+      travel_date: finished ? prev.travel_date : str(body.travelDate),
       flight_number: str(body.flightNumber),
       passengers: Number(body.passengers) || (Number(body.adults) || 0) + (Number(body.kids) || 0) || null,
       adults: Number(body.adults) || null,
@@ -62,8 +70,8 @@ export async function POST(request: NextRequest) {
       address: str(body.address),
       home: str(body.home),
       check_in: str(body.checkIn),
-      // A resend replaces the job and reopens it in the queue.
-      status: str(body.status) ?? "requested",
+      // A resend replaces the job and reopens it in the queue (unless it's done).
+      status: finished ? "done" : str(body.status) ?? "requested",
       updated_at: new Date().toISOString(),
     },
     { onConflict: "transfer_id" }

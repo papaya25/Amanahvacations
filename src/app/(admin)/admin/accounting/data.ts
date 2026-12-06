@@ -17,6 +17,7 @@ import { getPublicContent } from "@/lib/content/site";
 import { getPartners } from "@/lib/content/partners";
 import {
   EMPTY_BOOK,
+  cancunToday,
   commissionPctFor,
   countryFromPhone,
   estimateFee,
@@ -181,7 +182,7 @@ export type AccountingData = {
   receiptUrls: Record<string, string>; // storage path → 1-hour private link
 };
 
-export async function getAccounting(): Promise<AccountingData> {
+export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<AccountingData> {
   const [partners, book, costs, cur] = await Promise.all([
     getPartners(),
     getBook(),
@@ -227,6 +228,7 @@ export async function getAccounting(): Promise<AccountingData> {
     return p?.affiliate ? p : null;
   };
 
+  const tutcasa = partners.find((p) => p.id === "tutcasa") ?? matchPartner("TutCasa", partners);
   const rows: Omit<AcctRow, "groupId">[] = [];
 
   for (const o of orders) {
@@ -291,16 +293,24 @@ export async function getAccounting(): Promise<AccountingData> {
         provider,
         // A partner who runs the tour (JF, Azul Riviera…) collects the client's
         // money on their terminal / in cash — unless we took it ourselves
-        // (Stripe / PayPal / Wise). TutCasa only ever collects for airport
-        // transfers (see below); other exceptions are set per row ("Collected by").
-        collectedBy: a.collectedBy ?? (providerPartner?.provider && !ONLINE_METHODS.has(method) ? providerPartner.name : "Amanah"),
+        // (Stripe / PayPal / Wise). Tours booked on TutCasa's own website are
+        // collected by TutCasa; other exceptions are set per row ("Collected by").
+        collectedBy:
+          a.collectedBy ??
+          (o.source === "tutcasa" && tutcasa
+            ? tutcasa.name // booked & paid on TutCasa's website → TutCasa collected it and pays us
+            : providerPartner?.provider && !ONLINE_METHODS.has(method)
+              ? providerPartner.name
+              : "Amanah"),
         charged: a.charged ?? (stripeGross && !paidStays.length ? stripeGross : o.total - stayTotal - passThroughTotal),
-        cost: a.cost ?? ours.reduce((s, it) => s + (itemCost(it, costs.rows) ?? 0), 0),
+        cost: a.cost ?? a.frozen?.cost ?? ours.reduce((s, it) => s + (itemCost(it, costs.rows) ?? 0), 0),
         fee: orderFee,
         feeExact: Boolean(a.feeExact),
         parts,
         commission:
-          a.commission ?? (affiliate ? Math.round((commissionBase * commissionPctFor(affiliate, people)) / 100) : 0),
+          a.commission ?? a.frozen?.commission ?? (affiliate ? Math.round((commissionBase * commissionPctFor(affiliate, people)) / 100) : 0),
+        // Website / TutCasa checkouts are paid when placed; hand-entered sales count on the service date.
+        paidOn: o.source === "manual" ? undefined : o.created_at.slice(0, 10),
       });
     }
     // Stays: we collect the full price and owe TutCasa all but our 10%.
@@ -350,9 +360,9 @@ export async function getAccounting(): Promise<AccountingData> {
       provider: t.provider ?? "",
       // A partner we bill per transfer (TutCasa) collects from its guest and pays us.
       collectedBy: a.collectedBy ?? (billedRate > 0 ? srcPartner!.name : "Amanah"),
-      charged: Number(t.price) || billedRate,
+      charged: Number(t.price) || a.frozen?.charged || billedRate,
       method: t.payment_method ?? "",
-      cost: a.cost ?? transferCost(seatPax(t)), // babies don't take a seat
+      cost: a.cost ?? a.frozen?.cost ?? transferCost(seatPax(t)), // babies don't take a seat
       fee: a.fee ?? 0,
       feeExact: Boolean(a.feeExact),
       commission: a.commission ?? 0,
@@ -388,6 +398,27 @@ export async function getAccounting(): Promise<AccountingData> {
       note: e.note,
       stripeRef: "",
     });
+  }
+
+  // Freeze: once a service has happened, save its cost / commission / price on
+  // it, so changing the cost table, a partner's % or the transfer rate later
+  // only affects new bookings — never months already settled.
+  if (opts.freeze !== false) {
+    const today = cancunToday();
+    const sb = createAdminClient();
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    for (const o of orders) {
+      const r = byKey.get(`o:${o.id}`);
+      if (!r || r.date > today || o.acct?.frozen) continue;
+      o.acct = { ...(o.acct ?? {}), frozen: { on: today, cost: r.cost, commission: r.commission, charged: r.charged } };
+      await sb.from("orders").update({ acct: o.acct }).eq("id", o.id);
+    }
+    for (const t of (transferData ?? []) as TransferRaw[]) {
+      const r = byKey.get(`t:${t.transfer_id}`);
+      if (!r || r.date > today || t.acct?.frozen) continue;
+      t.acct = { ...(t.acct ?? {}), frozen: { on: today, cost: r.cost, commission: r.commission, charged: r.charged } };
+      await sb.from("tutcasa_transfers").update({ acct: t.acct }).eq("transfer_id", t.transfer_id);
+    }
   }
 
   // Group IDs ("CA001"): numbered per country in order of first service, per year.

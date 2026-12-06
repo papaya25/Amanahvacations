@@ -177,6 +177,10 @@ export type AcctOverrides = {
   stripeRef?: string; // pi_… / ch_… for manual Stripe charges
   parts?: CostPart[]; // package split between suppliers
   commission?: number;
+  /** Saved once the service has happened, so later changes to the cost table,
+      commission % or transfer rates never rewrite the past. Typed overrides
+      above still win; editing the booking clears this so it re-freezes. */
+  frozen?: { on: string; cost: number; commission: number; charged: number };
   country?: string;
   note?: string;
 };
@@ -207,7 +211,13 @@ export type AcctRow = {
   note: string;
   stripeRef: string;
   parts?: CostPart[]; // when set, these partners are owed their part (not `provider` the whole cost)
+  paidOn?: string; // day the money reached us, when known (website orders) — for cash flow
 };
+
+/** Today in Playa del Carmen (UTC−5 all year) — "has it happened yet?". */
+export function cancunToday(): string {
+  return new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+}
 
 export type RowMath = {
   gross: number; // charged − cost
@@ -244,7 +254,15 @@ export function estimateFee(method: string, amount: number): number {
 /** One thing that moves a partner's balance; amount + = they owe us more.
     owesUs: a client paid THEM (our share is owed to us) · weOwe: a client paid
     US for a service they did (their cost) · theyPaid / wePaid: money sent. */
-export type BalanceLine = { date: string; label: string; amount: number; type: "owesUs" | "weOwe" | "theyPaid" | "wePaid" };
+export type BalanceLine = {
+  date: string;
+  label: string;
+  amount: number;
+  type: "owesUs" | "weOwe" | "theyPaid" | "wePaid";
+  /** Statement heading: what they owe us · what we owe them for their work ·
+      commission · money sent · a written correction. */
+  section: "theyOwe" | "theirCost" | "commission" | "payment" | "adjustment";
+};
 
 /** A partner's running account: + = they owe us, − = we owe them.
     Commission they earn counts as owed to them, commission sent as paid
@@ -255,6 +273,8 @@ export type PartnerBalance = {
   balance: number; // today — built from every booking and payment on record, no opening number
   lines: BalanceLine[]; // oldest first — services that HAPPENED + every payment
   upcoming: BalanceLine[]; // booked services not done yet: shown, not counted
+  agreed: Close | null; // last month-end balance agreed with the partner (locks that month and before)
+  drift: number; // what the records say at that close minus what was agreed (should be 0)
 };
 
 /* ── The book (site_content "accounting", private) ─────────────────────── */
@@ -286,8 +306,10 @@ export type Payment = {
   id: string;
   date: string;
   partner: string;
-  direction: "received" | "made"; // received = they paid us; made = we paid them
-  kind: "settlement" | "commission";
+  /** received = they paid us; made = we paid them. For an adjustment:
+      made = they owe us MORE, received = we owe them MORE. */
+  direction: "received" | "made";
+  kind: "settlement" | "commission" | "adjustment"; // adjustment: a written correction, no money moved (note = reason)
   method: string;
   amount: number;
   note: string;
@@ -297,83 +319,132 @@ export type Payment = {
 
 export type Expense = { id: string; date: string; name: string; description: string; amount: number; receipt?: string };
 
-export type Book = { taxRate: number; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[] };
-export const EMPTY_BOOK: Book = { taxRate: 0, entries: [], payments: [], expenses: [] };
+/** Month closed with a partner: both sides agreed on the balance at the end
+    of `month`. That month and everything before it are locked; the next
+    month starts from `balance` (+ = they owe us). */
+export type Close = { id: string; partner: string; month: string; balance: number; agreedOn: string; note: string };
+
+export type Book = { taxRate: number; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[] };
+export const EMPTY_BOOK: Book = { taxRate: 0, entries: [], payments: [], expenses: [], closes: [] };
+
+/** Last day of "YYYY-MM". */
+export const monthEnd = (m: string) => {
+  const [y, mo] = m.split("-").map(Number);
+  return `${m}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`;
+};
+
+/** The partner's latest agreed close, or null. */
+export function lastClose(closes: Close[], partner: string, partners: Partner[]): Close | null {
+  const id = matchPartner(partner, partners)?.id ?? norm(partner);
+  const mine = closes.filter((c) => (matchPartner(c.partner, partners)?.id ?? norm(c.partner)) === id);
+  return mine.sort((a, b) => b.month.localeCompare(a.month))[0] ?? null;
+}
+
+/** Is this date inside a month already agreed with the partner? */
+export function isLocked(closes: Close[], partner: string, date: string, partners: Partner[]): boolean {
+  const c = lastClose(closes, partner, partners);
+  return !!c && date <= monthEnd(c.month);
+}
 
 const AMANAH = "amanah";
 
-/** Who owes whom, per partner (and per un-listed provider name). */
+/** Who owes whom, per partner (and per un-listed provider name).
+    Only services that have happened count (upcoming ones are listed apart);
+    payments and adjustments count on their date. When a month was agreed
+    with the partner, the agreed balance wins over what the records add up to. */
 export function buildBalances(
   rows: AcctRow[],
   payments: Payment[],
   partners: Partner[],
-  today = new Date().toISOString().slice(0, 10)
+  today = cancunToday(),
+  closes: Close[] = []
 ): PartnerBalance[] {
-  // Only services that have happened count; payments count when made (a
-  // prepayment shows as paid in advance until the service is done).
   const map = new Map<string, PartnerBalance>();
   const get = (name: string) => {
     const p = matchPartner(name, partners);
     const k = p?.id ?? norm(name);
     if (!k || k === AMANAH) return null;
     if (!map.has(k)) {
-      map.set(k, { name: p?.name ?? name.trim(), partnerId: p?.id ?? null, balance: 0, lines: [], upcoming: [] });
+      map.set(k, { name: p?.name ?? name.trim(), partnerId: p?.id ?? null, balance: 0, lines: [], upcoming: [], agreed: null, drift: 0 });
     }
     return map.get(k)!;
   };
+  const add = (b: PartnerBalance, date: string, label: string, amount: number, section: BalanceLine["section"]) =>
+    b.lines.push({
+      date,
+      label,
+      amount,
+      section,
+      type: section === "payment" ? (amount < 0 ? "theyPaid" : "wePaid") : amount >= 0 ? "owesUs" : "weOwe",
+    });
   partners.forEach((p) => get(p.name));
   for (const r of rows) {
     const who = `${r.name || "—"} · ${r.service}${r.description ? ` (${r.description})` : ""}`;
     const c = r.collectedBy ? get(r.collectedBy) : null;
+    // Their own guest (TutCasa transfers, concierge services): they pay us for it.
+    // Anyone else: the client paid them directly (cash, their card terminal).
+    const theirGuest = !!c && !!r.source && (matchPartner(r.source, partners)?.id ?? norm(r.source)) === (c.partnerId ?? norm(c.name));
+    const paidThem = theirGuest ? "their guest — they pay us" : "client paid them";
     if (r.parts?.length) {
-      if (c && r.charged) c.lines.push({ date: r.date, label: `${who} — client paid them`, amount: r.charged, type: "owesUs" });
+      if (c && r.charged) add(c, r.date, `${who} — ${paidThem}`, r.charged, "theyOwe");
       for (const part of r.parts) {
         if (/^amanah/i.test(part.partner.trim())) continue; // paid by us directly — just shown on the booking
         const s = get(part.partner);
-        if (s && part.cost) s.lines.push({ date: r.date, label: `${who} — their part${part.what ? `: ${part.what}` : ""}`, amount: -part.cost, type: "weOwe" });
+        if (s && part.cost) add(s, r.date, `${who} — their part${part.what ? `: ${part.what}` : ""}`, -part.cost, "theirCost");
       }
       continue;
     }
     const p = r.provider ? get(r.provider) : null;
     if (c && c === p) {
       // Client paid them for a service they did → they owe us our profit.
-      if (c && (r.charged || r.cost)) {
-        const profit = r.charged - r.cost;
-        c.lines.push({ date: r.date, label: `${who} — client paid them ${fmt(r.charged)}, their cost ${fmt(r.cost)}`, amount: profit, type: profit >= 0 ? "owesUs" : "weOwe" });
+      if (r.charged || r.cost) {
+        add(c, r.date, `${who} — client paid them ${fmt(r.charged)}, their cost ${fmt(r.cost)}`, r.charged - r.cost, "theyOwe");
       }
       continue;
     }
-    if (c && r.charged) c.lines.push({ date: r.date, label: `${who} — client paid them`, amount: r.charged, type: "owesUs" });
-    if (p && r.cost) p.lines.push({ date: r.date, label: `${who} — client paid us, their cost`, amount: -r.cost, type: "weOwe" });
+    if (c && r.charged) add(c, r.date, `${who} — ${paidThem}`, r.charged, "theyOwe");
+    if (p && r.cost) add(p, r.date, `${who} — their cost (client paid ${c ? c.name : "us"})`, -r.cost, "theirCost");
   }
   for (const r of rows) {
     const a = r.affiliate && r.commission ? get(r.affiliate) : null;
-    if (a) a.lines.push({ date: r.date, label: `${r.name || "—"} · ${r.service}${r.description ? ` (${r.description})` : ""} — their commission`, amount: -r.commission, type: "weOwe" });
+    if (a) add(a, r.date, `${r.name || "—"} · ${r.service}${r.description ? ` (${r.description})` : ""} — their commission`, -r.commission, "commission");
   }
   for (const pay of payments) {
     const b = get(pay.partner);
     if (!b) continue;
     const got = pay.direction === "received";
+    if (pay.kind === "adjustment") {
+      add(b, pay.date, `Adjustment — ${pay.note || "no reason given"}`, got ? -pay.amount : pay.amount, "adjustment");
+      continue;
+    }
     const what = pay.kind === "commission" ? " (commission)" : "";
-    b.lines.push({ date: pay.date, label: `${got ? "They paid us" : "We paid them"}${what}${pay.note ? ` — ${pay.note}` : ""}`, amount: got ? -pay.amount : pay.amount, type: got ? "theyPaid" : "wePaid" });
+    add(b, pay.date, `${got ? "They paid us" : "We paid them"}${what}${pay.note ? ` — ${pay.note}` : ""}`, got ? -pay.amount : pay.amount, "payment");
   }
+  const isService = (l: BalanceLine) => l.section === "theyOwe" || l.section === "theirCost" || l.section === "commission";
+  const sum = (ls: BalanceLine[]) => ls.reduce((s, l) => s + l.amount, 0);
   return [...map.values()].map((b) => {
-    const isService = (l: BalanceLine) => l.type === "owesUs" || l.type === "weOwe";
-    const lines = b.lines.filter((l) => !(isService(l) && l.date > today)).sort((x, y) => x.date.localeCompare(y.date));
-    const upcoming = b.lines.filter((l) => isService(l) && l.date > today).sort((x, y) => x.date.localeCompare(y.date));
-    return { ...b, lines, upcoming, balance: lines.reduce((s, l) => s + l.amount, 0) };
+    const all = b.lines.sort((x, y) => x.date.localeCompare(y.date));
+    const lines = all.filter((l) => !(isService(l) && l.date > today));
+    const upcoming = all.filter((l) => isService(l) && l.date > today);
+    const agreed = lastClose(closes, b.name, partners);
+    // Anything that changed inside an agreed month (an edited booking…) shows
+    // as drift; the agreed number stays the starting point.
+    const drift = agreed ? sum(lines.filter((l) => l.date <= monthEnd(agreed.month))) - agreed.balance : 0;
+    return { ...b, lines, upcoming, agreed, drift, balance: sum(lines) - drift };
   });
 }
 
 const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 /** A partner's account for one year ("2026") or month ("2026-11"):
-    what was owed before it → its lines → what's owed at the end. */
+    what was owed before it → its lines → what's owed at the end. After an
+    agreed close, "before it" starts from the agreed balance. */
 export function periodStatement(b: PartnerBalance, period: string) {
   const start = period.length === 4 ? `${period}-01-01` : `${period}-01`;
   const lines = b.lines.filter((l) => l.date.startsWith(period));
   const sum = (t: BalanceLine["type"]) => lines.filter((l) => l.type === t).reduce((s, l) => s + l.amount, 0);
-  const broughtForward = b.lines.filter((l) => l.date < start).reduce((s, l) => s + l.amount, 0);
+  const afterClose = !!b.agreed && start > monthEnd(b.agreed.month);
+  const broughtForward = b.lines.filter((l) => l.date < start).reduce((s, l) => s + l.amount, 0) - (afterClose ? b.drift : 0);
   return {
     broughtForward,
     owesUs: sum("owesUs"),
@@ -382,5 +453,6 @@ export function periodStatement(b: PartnerBalance, period: string) {
     wePaid: sum("wePaid"),
     carried: broughtForward + lines.reduce((s, l) => s + l.amount, 0),
     lines,
+    afterClose,
   };
 }

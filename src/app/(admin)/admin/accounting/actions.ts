@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/adminAuth.server";
 import { PROFITS_COOKIE, verifyProfitsToken } from "@/lib/adminAuth";
-import { EMPTY_BOOK, parseStripeRef, type AcctOverrides, type Book, type Expense, type LedgerEntry, type Payment } from "@/lib/accounting";
+import { EMPTY_BOOK, isLocked, parseStripeRef, type AcctOverrides, type Book, type Close, type Expense, type LedgerEntry, type Payment } from "@/lib/accounting";
+import { getPartners } from "@/lib/content/partners";
 
 type Res = { ok: boolean; error?: string };
 
@@ -26,26 +27,51 @@ async function writeBook(book: Book): Promise<Res> {
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
-type ListName = "entries" | "payments" | "expenses";
-type ListItem = { entries: LedgerEntry; payments: Payment; expenses: Expense };
+type ListName = "entries" | "payments" | "expenses" | "closes";
+type ListItem = { entries: LedgerEntry; payments: Payment; expenses: Expense; closes: Close };
+
+/** Payments inside a month agreed with the partner can't be added, changed or
+    removed — a correction goes in as an adjustment in an open month. */
+async function lockError(book: Book, p: Pick<Payment, "partner" | "date"> | undefined): Promise<string | null> {
+  if (!p) return null;
+  if (!isLocked(book.closes ?? [], p.partner, p.date, await getPartners())) return null;
+  return `${p.date.slice(0, 7)} is already agreed with ${p.partner} — record an adjustment in an open month instead.`;
+}
 
 export async function bookAdd<L extends ListName>(list: L, item: Omit<ListItem[L], "id">): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
-  (book[list] as ListItem[L][]).push({ ...item, id: `${list[0]}-${Date.now()}` } as ListItem[L]);
+  if (list === "payments") {
+    const p = item as Omit<Payment, "id">;
+    if (p.kind === "adjustment" && !p.note?.trim()) return { ok: false, error: "An adjustment needs a reason (write it in Note)." };
+    const locked = await lockError(book, p);
+    if (locked) return { ok: false, error: locked };
+  }
+  book[list] = [...((book[list] ?? []) as ListItem[L][]), { ...item, id: `${list[0]}-${Date.now()}` } as ListItem[L]] as never;
   return writeBook(book);
 }
 
 export async function bookDelete(list: ListName, id: string): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
-  book[list] = (book[list] as { id: string }[]).filter((x) => x.id !== id) as never;
+  if (list === "payments") {
+    const locked = await lockError(book, book.payments.find((x) => x.id === id));
+    if (locked) return { ok: false, error: locked };
+  }
+  book[list] = ((book[list] ?? []) as { id: string }[]).filter((x) => x.id !== id) as never;
   return writeBook(book);
 }
 
 export async function bookUpdate<L extends "payments" | "expenses">(list: L, id: string, patch: Partial<Omit<ListItem[L], "id">>): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
   const book = await readBook();
+  if (list === "payments") {
+    const cur = book.payments.find((x) => x.id === id);
+    // A receipt can always be attached; amounts/dates in an agreed month can't change.
+    const onlyReceipt = Object.keys(patch).every((k) => k === "receipt");
+    const locked = onlyReceipt ? null : (await lockError(book, cur)) ?? (await lockError(book, cur && { ...cur, ...(patch as Partial<Payment>) }));
+    if (locked) return { ok: false, error: locked };
+  }
   book[list] = (book[list] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...patch } : x)) as never;
   return writeBook(book);
 }

@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types scripts/accounting-check.mts
 import assert from "node:assert";
-import { countryFromPhone, matchPartner, DEFAULT_PARTNERS, buildBalances, periodStatement, rowMath, partnerTransferRate, seatPax, transferCostId, isBabyAge, parseStripeRef } from "../src/lib/accounting.ts";
+import { countryFromPhone, matchPartner, DEFAULT_PARTNERS, buildBalances, periodStatement, rowMath, partnerTransferRate, seatPax, transferCostId, isBabyAge, parseStripeRef, isLocked, monthEnd } from "../src/lib/accounting.ts";
 assert.equal(countryFromPhone("+1 8196647489")?.name, "Canada");
 assert.equal(countryFromPhone("+1 (678) 717-7781")?.name, "USA");
 assert.equal(countryFromPhone("+44 7946 472769")?.name, "United Kingdom");
@@ -86,3 +86,25 @@ const tcu = pre.find((x) => x.name === "TutCasa")!, jfu = pre.find((x) => x.name
 assert.deepEqual([tcu.balance, tcu.upcoming.length, jfu.balance, jfu.upcoming.length], [-1300, 1, 0, 1]);
 assert.equal(buildBalances([{ ...base, date: "2026-12-02", provider: "JF", collectedBy: "TutCasa", charged: 1300, cost: 1200, affiliate: null, commission: 0 }], [], DEFAULT_PARTNERS, "2026-12-03").find((x) => x.name === "JF")!.balance, -1200);
 console.log("happened-only ok");
+
+// Agreed close: the agreed number wins (drift shown), the next month starts from it; adjustments count; locked months.
+{
+  const closes = [{ id: "c", partner: "TutCasa", month: "2026-10", balance: 1000, agreedOn: "2026-11-02", note: "" }];
+  const cl = buildBalances(
+    [{ ...base, date: "2026-10-10", provider: "JF", collectedBy: "TutCasa", source: "TutCasa", charged: 1300, cost: 1200, affiliate: null, commission: 0 }],
+    [{ id: "a", date: "2026-11-05", partner: "TutCasa", direction: "made", kind: "adjustment", method: "", amount: 200, note: "missed transfer" }],
+    DEFAULT_PARTNERS, "2026-12-01", closes
+  );
+  const t = cl.find((x) => x.name === "TutCasa")!;
+  assert.equal(t.drift, 300);
+  assert.equal(t.balance, 1200);
+  assert.equal(periodStatement(t, "2026-11").broughtForward, 1000);
+  assert.equal(periodStatement(t, "2026-11").carried, 1200);
+  assert.ok(t.lines[0].label.includes("their guest — they pay us"));
+  assert.equal(t.lines[1].section, "adjustment");
+  assert.equal(isLocked(closes, "tutcasa", "2026-10-31", DEFAULT_PARTNERS), true);
+  assert.equal(isLocked(closes, "TutCasa", "2026-11-01", DEFAULT_PARTNERS), false);
+  assert.equal(isLocked(closes, "JF", "2026-10-01", DEFAULT_PARTNERS), false);
+  assert.equal(monthEnd("2027-02"), "2027-02-28");
+  console.log("closes + adjustments ok");
+}

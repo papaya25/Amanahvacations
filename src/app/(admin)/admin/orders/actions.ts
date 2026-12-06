@@ -229,7 +229,8 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
     const built = await buildManualOrder(input, keep);
     if ("error" in built) return { ok: false, error: built.error };
     // The form now owns price, cost, provider and fee: drop older overrides.
-    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, ...rest } = prevAcct;
+    // …and the frozen accounting snapshot, so the edited booking re-freezes with its new numbers.
+    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, ...rest } = prevAcct;
     patch = {
       ...customer,
       items: built.items,
@@ -243,7 +244,7 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
   } else {
     const source = input.source?.trim() || "Website";
     const affiliate = matchPartner(source, await getPartners());
-    const { cost: _c, provider: _p, parts: _pt, ...rest } = prevAcct;
+    const { cost: _c, provider: _p, parts: _pt, frozen: _fz, ...rest } = prevAcct;
     const parts = cleanParts(input.parts);
     const acct: Record<string, unknown> = {
       ...rest,
