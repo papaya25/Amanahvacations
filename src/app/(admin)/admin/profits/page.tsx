@@ -3,12 +3,11 @@ import Link from "next/link";
 import { PageHead } from "../AdminUI";
 import { PROFITS_COOKIE, verifyProfitsToken } from "@/lib/adminAuth";
 import { fmtMXN, getAllOrders, type OrderRow } from "../dashboard-data";
-import { cancunToday, salesSummary, type AcctRow, type SaleCategory } from "@/lib/accounting";
+import { bookTax, bookYears, cancunToday, rowMath, type Tax, salesSummary, type AcctRow, type SaleCategory } from "@/lib/accounting";
 import { getAccounting } from "../accounting/data";
 import {
   abandonedCheckouts,
   buildSalesStats,
-  getCosts,
   getServiceMargins,
   type MarginRow,
   type SalesStats,
@@ -29,7 +28,7 @@ type TabId = (typeof TABS)[number]["id"];
 export default async function ProfitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; y?: string }>;
 }) {
   const jar = await cookies();
   const unlocked = await verifyProfitsToken(jar.get(PROFITS_COOKIE)?.value);
@@ -43,10 +42,14 @@ export default async function ProfitsPage({
     );
   }
 
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, y: yParam } = await searchParams;
   const tab: TabId = (TABS.some((t) => t.id === rawTab) ? rawTab : "overview") as TabId;
 
-  const [orders, acct, costs] = await Promise.all([getAllOrders(), getAccounting(), getCosts()]);
+  const [orders, acct] = await Promise.all([getAllOrders(), getAccounting()]);
+  // Same year picker and tax rate as Accounting → Year summary, so they match.
+  const years = bookYears(acct.rows, cancunToday());
+  const period = yParam === "all" || years.includes(yParam ?? "") ? (yParam as string) : cancunToday().slice(0, 4);
+  const rowsIn = period === "all" ? acct.rows : acct.rows.filter((r) => r.date.startsWith(period));
 
   return (
     <>
@@ -71,7 +74,7 @@ export default async function ProfitsPage({
         {TABS.map((t) => (
           <Link
             key={t.id}
-            href={`/admin/profits?tab=${t.id}`}
+            href={`/admin/profits?tab=${t.id}&y=${period}`}
             className={`rounded-full px-4 py-2 text-[13px] font-semibold transition ${
               tab === t.id
                 ? "bg-forest text-white"
@@ -83,21 +86,36 @@ export default async function ProfitsPage({
         ))}
       </div>
 
-      {tab === "overview" && <OverviewTab rows={acct.rows} taxRate={costs.taxRate} />}
+      {tab !== "margins" && (
+        <div className="-mt-3 mb-5 flex flex-wrap items-center gap-2 text-[12.5px]">
+          {[...years, "all"].map((yy) => (
+            <Link
+              key={yy}
+              href={`/admin/profits?tab=${tab}&y=${yy}`}
+              className={`rounded-full px-3 py-1 font-semibold ${yy === period ? "bg-ink text-white" : "border border-sand text-ink hover:border-forest"}`}
+            >
+              {yy === "all" ? "All years" : yy}
+            </Link>
+          ))}
+          <span className="text-sage">— same numbers as Accounting → Year summary</span>
+        </div>
+      )}
+      {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} />}
       {tab === "margins" && <MarginsTab />}
-      {tab === "sales" && <SalesTab orders={orders} rows={acct.rows} />}
+      {tab === "sales" && <SalesTab orders={orders} rows={rowsIn} />}
     </>
   );
 }
 
 /* ── Tab 1 — Overview (unchanged numbers) ──────────────────────────────── */
 
-function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: number }) {
+function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: Tax }) {
   // Every booking keeps the cost / commission / price it had when it was made
   // (Accounting saves them), so changing Costs or prices never rewrites this.
   let revenue = 0;
   let totalCost = 0;
   let totalFees = 0;
+  let tax = 0;
   const missing = new Set<string>();
   const perMonth = new Map<string, { revenue: number; cost: number }>();
   for (const r of rows) {
@@ -105,6 +123,7 @@ function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: number }) {
     if (!r.cost && r.charged > 0 && r.service !== "Other") missing.add(`${r.name || "—"} · ${r.description || r.service}`);
     revenue += r.charged;
     totalCost += c;
+    tax += rowMath(r, taxRate).tax;
     totalFees += r.fee;
     const m = perMonth.get(r.date.slice(0, 7)) ?? { revenue: 0, cost: 0 };
     m.revenue += r.charged;
@@ -113,7 +132,6 @@ function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: number }) {
   }
 
   const profit = revenue - totalCost;
-  const tax = profit > 0 ? Math.round((profit * taxRate) / 100) : 0;
   const afterTax = profit - tax;
   const months = [...perMonth.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 12);
   const maxRev = Math.max(1, ...months.map(([, v]) => v.revenue));
@@ -125,7 +143,7 @@ function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: number }) {
           ["Revenue", fmtMXN(revenue)],
           ["Costs", fmtMXN(totalCost)],
           ["Profit before tax", fmtMXN(profit)],
-          [`Profit after ${taxRate}% tax`, fmtMXN(afterTax)],
+          [`Profit after tax`, fmtMXN(afterTax)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-[16px] border border-sand bg-white p-5">
             <div className="text-[11px] font-semibold uppercase tracking-[1.5px] text-sage">{label}</div>
@@ -280,7 +298,7 @@ function SalesTab({ orders, rows }: { orders: OrderRow[]; rows: AcctRow[] }) {
   const stats: SalesStats = buildSalesStats(orders); // lead time, promo codes, package add-ons (website orders)
   const sold = salesSummary(rows, cancunToday());
   const abandoned = abandonedCheckouts(orders);
-  const CARDS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other services"]];
+  const CARDS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other & concierge services"]];
   const shown = CARDS.filter(([c]) => sold[c].bookings > 0);
   const people = shown.reduce((s, [c]) => s + sold[c].people, 0);
   const asLines = (c: SaleCategory): SoldLine[] => sold[c].items.map((i) => ({ name: i.name, units: i.bookings, revenue: i.revenue, people: i.people }));

@@ -129,3 +129,14 @@ console.log("happened-only ok");
   assert.deepEqual([s.Transfer.bookings, s.Transfer.done, s.Transfer.upcoming, s.customers], [2, 1, 1, 2]);
   console.log("sales summary ok");
 }
+
+// Dated tax: 0% until Dec 31 2026, 30% from Jan 1 2027 — each booking by its service date.
+{
+  const { taxOn, bookTax } = await import("../src/lib/accounting.ts");
+  const tax = bookTax({ taxRate: 0, taxChanges: [{ from: "2027-01-01", rate: 30 }] });
+  assert.equal(taxOn(tax, "2026-12-31"), 0);
+  assert.equal(taxOn(tax, "2027-01-01"), 30);
+  assert.equal(rowMath({ charged: 1300, cost: 1000, fee: 0, commission: 0, date: "2026-12-09" }, tax).tax, 0);
+  assert.equal(rowMath({ charged: 1300, cost: 1000, fee: 0, commission: 0, date: "2027-01-02" }, tax).tax, 90);
+  console.log("dated tax ok");
+}

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/adminAuth.server";
 import { PROFITS_COOKIE, verifyProfitsToken } from "@/lib/adminAuth";
-import { EMPTY_BOOK, isLocked, parseStripeRef, type AcctOverrides, type Book, type Close, type Expense, type LedgerEntry, type Payment } from "@/lib/accounting";
+import { EMPTY_BOOK, isLocked, parseStripeRef, type AcctOverrides, type Book, type Close, type Expense, type LedgerEntry, type Payment, type TaxChange } from "@/lib/accounting";
 import { getPartners } from "@/lib/content/partners";
 
 type Res = { ok: boolean; error?: string };
@@ -106,12 +106,14 @@ export async function uploadReceipt(formData: FormData): Promise<Res & { path?: 
   return { ok: true, path };
 }
 
-export async function setTaxRate(rate: number): Promise<Res> {
+/** Dated tax changes ("30% from 2027-01-01"); before the first one, taxRate applies. */
+export async function setTaxChanges(changes: TaxChange[]): Promise<Res> {
   if (!(await allowed())) return { ok: false, error: "Session expired — unlock Profits again." };
-  if (!(rate >= 0 && rate <= 100)) return { ok: false, error: "Tax rate must be between 0 and 100." };
+  if (!changes.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.from) && c.rate >= 0 && c.rate <= 100))
+    return { ok: false, error: "Each tax change needs a date and a rate between 0 and 100." };
   const book = await readBook();
   if (!book) return READ_FAILED;
-  return writeBook({ ...book, taxRate: rate });
+  return writeBook({ ...book, taxChanges: [...changes].sort((a, b) => a.from.localeCompare(b.from)) });
 }
 
 /** Save edits from the log. Keys: o:<order>, t:<transfer>, e:<entry>.

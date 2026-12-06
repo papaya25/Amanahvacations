@@ -16,6 +16,11 @@ import {
   isLocked,
   periodStatement,
   whoPays,
+  bookYears,
+  bookTax,
+  taxLabel,
+  type Tax,
+  salesSummary,
   type BalanceLine,
   matchPartner,
   rowMath,
@@ -27,7 +32,7 @@ import {
   type Payment,
   type ServiceType,
 } from "@/lib/accounting";
-import { bookAdd, bookDelete, bookUpdate, saveRow, setTaxRate, uploadReceipt } from "./actions";
+import { bookAdd, bookDelete, bookUpdate, saveRow, setTaxChanges, uploadReceipt } from "./actions";
 import type { AccountingData } from "./data";
 
 const mx = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
@@ -54,10 +59,10 @@ function saveCsv(filename: string, lines: unknown[][]) {
   URL.revokeObjectURL(a.href);
 }
 
-function downloadCsv(filename: string, rows: AcctRow[], book: Book, period: string, tax: number, rate: number) {
+function downloadCsv(filename: string, rows: AcctRow[], book: Book, period: string, tax: Tax, rate: number) {
   const p = (x: number | null) => (x == null ? "" : Math.round(x * 1000) / 10);
   const lines: unknown[][] = [
-    [`Amanah Vacations — accounting ${period} (MXN; USD at ${rate} MXN per USD; tax ${tax}%)`],
+    [`Amanah Vacations — accounting ${period} (MXN; USD at ${rate} MXN per USD; tax ${taxLabel(tax)})`],
     [],
     ["SERVICES"],
     ["Date", "Group", "Name", "Country", "People", "Service", "Description", "Came from", "Affiliate", "Provider", "Collected by",
@@ -170,7 +175,7 @@ type Tab = (typeof TABS)[number]["id"];
 export default function AccountingClient({ rows, book, partners, rateUSD, receiptUrls }: AccountingData) {
   const [tab, setTab] = useState<Tab>("overview");
   const [payDraft, setPayDraft] = useState<Partial<Payment> | null>(null);
-  const tax = book.taxRate;
+  const tax = bookTax(book);
   const partnerNames = partners.map((p) => p.name);
 
   return (
@@ -261,7 +266,7 @@ function useRun() {
   return { busy, error, run };
 }
 
-function totals(rs: AcctRow[], tax: number) {
+function totals(rs: AcctRow[], tax: Tax) {
   const t = { charged: 0, cost: 0, fee: 0, commission: 0, gross: 0, net: 0, tax: 0, afterTax: 0 };
   for (const r of rs) {
     const m = rowMath(r, tax);
@@ -279,7 +284,7 @@ function totals(rs: AcctRow[], tax: number) {
 
 /* ── Tab 1: monthly log ───────────────────────────────────────────────── */
 
-function LogTab({ rows, book, tax, rate, partners }: { rows: AcctRow[]; book: Book; tax: number; rate: number; partners: Partner[] }) {
+function LogTab({ rows, book, tax, rate, partners }: { rows: AcctRow[]; book: Book; tax: Tax; rate: number; partners: Partner[] }) {
   const months = useMemo(() => {
     const set = new Set(rows.map((r) => r.date.slice(0, 7)).filter(Boolean));
     set.add(today().slice(0, 7));
@@ -342,7 +347,7 @@ function LogTab({ rows, book, tax, rate, partners }: { rows: AcctRow[]; book: Bo
         <Stat label="Our cost" value={mx(t.cost)} />
         <Stat label="Fees + commission" value={mx(t.fee + t.commission)} />
         <Stat label="Net profit" value={mx(t.net)} hint={pct(t.charged ? t.net / t.charged : null) + " of charged"} bad={t.net < 0} />
-        <Stat label="After tax" value={mx(t.afterTax)} hint={`${usd(t.afterTax, rate)} · tax ${tax}%`} bad={t.afterTax < 0} />
+        <Stat label="After tax" value={mx(t.afterTax)} hint={`${usd(t.afterTax, rate)} · tax ${taxLabel(tax)}`} bad={t.afterTax < 0} />
       </div>
 
       <div className="overflow-x-auto rounded-[18px] border border-sand bg-white">
@@ -502,7 +507,7 @@ function RowEditor({ row, partners, onDone }: { row: AcctRow; partners: Partner[
             <div>
               <span className={labelCls}>Service</span>
               <select className={inputCls} value={f.service} onChange={(e) => set("service", e.target.value)}>
-                {SERVICE_TYPES.map((s) => <option key={s}>{s}</option>)}
+                {SERVICE_TYPES.map((s) => <option key={s} value={s}>{s === "Other" ? "Other / concierge" : s}</option>)}
               </select>
             </div>
             <div><span className={labelCls}>Description</span><input className={inputCls} value={f.description} onChange={(e) => set("description", e.target.value)} /></div>
@@ -580,7 +585,7 @@ function EntryForm({ partners, onDone }: { partners: Partner[]; onDone: () => vo
         <div>
           <span className={labelCls}>Service</span>
           <select className={inputCls} value={f.service} onChange={(e) => set("service", e.target.value)}>
-            {SERVICE_TYPES.map((s) => <option key={s}>{s}</option>)}
+            {SERVICE_TYPES.map((s) => <option key={s} value={s}>{s === "Other" ? "Other / concierge" : s}</option>)}
           </select>
         </div>
         <div><span className={labelCls}>Description</span><input className={inputCls} value={f.description} onChange={(e) => set("description", e.target.value)} /></div>
@@ -1087,12 +1092,26 @@ function PaymentsTab({ book, partners, partnerNames, draft, receiptUrls }: { boo
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse">
               <thead>
-                <tr>{["Date", "Partner", "", "For", "Method", "Amount", "Note", "Receipt", ""].map((h, i) => <th key={i} className={`${th} ${h === "Amount" ? "text-right" : ""}`}>{h}</th>)}</tr>
+                <tr>{["", "Date", "Partner", "", "For", "Method", "Amount", "Note", "Receipt"].map((h, i) => <th key={i} className={`${th} ${h === "Amount" ? "text-right" : ""}`}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {list.map((p) => (
-                  <tr key={p.id}>
-                    <td className={td}>{p.date}</td>
+                  <tr key={p.id} className={editId === p.id ? "bg-gold/10" : ""}>
+                    <td className={`${td} whitespace-nowrap`}>
+                      {isLocked(book.closes, p.partner, p.date, partners) ? (
+                        <span className="text-[12px] text-sage" title="This month is agreed with the partner — corrections go in as an adjustment">🔒 agreed</span>
+                      ) : (
+                        <>
+                          <button className="mr-3 rounded-full border border-forest px-2.5 py-0.5 text-[12px] font-semibold text-forest hover:bg-forest hover:text-white" onClick={() => { setEditId(p.id); setF({ ...p }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                            Edit
+                          </button>
+                          <button className="rounded-full border border-sand px-2.5 py-0.5 text-[12px] text-sage hover:border-terracotta hover:text-terracotta" disabled={busy} onClick={() => confirm(`Delete this payment?\n\n${p.date} · ${p.partner} · ${mx(p.amount)}`) && run(() => bookDelete("payments", p.id))}>
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </td>
+                    <td className={`${td} whitespace-nowrap`}>{p.date}</td>
                     <td className={`${td} font-medium`}>{p.partner}</td>
                     <td className={td}>
                       {p.kind === "adjustment" ? (
@@ -1108,26 +1127,12 @@ function PaymentsTab({ book, partners, partnerNames, draft, receiptUrls }: { boo
                     </td>
                     <td className={td}>{p.method}</td>
                     <td className={tdr}>{mx(p.amount)}</td>
-                    <td className={`${td} text-sage`}>{p.note}</td>
+                    <td className={`${td} min-w-[220px] whitespace-normal text-sage`}>{p.note}</td>
                     <td className={td}>
                       {p.receipt ? (
                         <ReceiptLink path={p.receipt} urls={receiptUrls} />
                       ) : (
                         <ReceiptPicker label="Attach" onUploaded={(path) => run(() => bookUpdate("payments", p.id, { receipt: path }))} />
-                      )}
-                    </td>
-                    <td className={`${td} whitespace-nowrap`}>
-                      {isLocked(book.closes, p.partner, p.date, partners) ? (
-                        <span className="text-[12px] text-sage" title="This month is agreed with the partner — corrections go in as an adjustment">🔒 agreed</span>
-                      ) : (
-                        <>
-                          <button className="mr-3 text-[12px] font-semibold text-forest hover:underline" onClick={() => { setEditId(p.id); setF({ ...p }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                            Edit
-                          </button>
-                          <button className="text-[12px] text-sage hover:text-terracotta" disabled={busy} onClick={() => confirm("Delete this payment?") && run(() => bookDelete("payments", p.id))}>
-                            Delete
-                          </button>
-                        </>
                       )}
                     </td>
                   </tr>
@@ -1145,6 +1150,7 @@ function PaymentsTab({ book, partners, partnerNames, draft, receiptUrls }: { boo
 
 function CommissionsTab({ rows, book, partners }: { rows: AcctRow[]; book: Book; partners: Partner[] }) {
   const affiliates = partners.filter((p) => p.affiliate);
+  const [open, setOpen] = useState<string | null>(null); // "<affiliate>|<month>": that month's bookings shown
   return (
     <>
       {affiliates.length === 0 && <Box><p className="text-[13px] text-sage">No affiliates yet — add one in Partners &amp; Affiliates.</p></Box>}
@@ -1169,38 +1175,54 @@ function CommissionsTab({ rows, book, partners }: { rows: AcctRow[]; book: Book;
             {table.length === 0 ? (
               <p className="text-[13px] italic text-sage">Nothing yet.</p>
             ) : (
-              <table className="mb-4 min-w-full border-collapse">
-                <thead><tr>{["Month", "Earned", "Sent", "Not sent yet (in the balance)"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+              <table className="min-w-full border-collapse">
+                <thead><tr>{["Month", "Bookings", "Earned", "Sent", "Not sent yet (in the balance)"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
                 <tbody>
-                  {table.map((t) => (
-                    <tr key={t.m}>
-                      <td className={td}>{monthLabel(t.m)}</td>
-                      <td className={tdr}>{mx(t.earned)}</td>
-                      <td className={tdr}>{t.paid ? mx(t.paid) : "—"}</td>
-                      <td className={`${tdr} font-semibold`}>{mx(t.running)}</td>
-                    </tr>
-                  ))}
+                  {[...table].reverse().map((t) => {
+                    const k = `${a.id}|${t.m}`;
+                    const mrows = earnedRows.filter((r) => r.date.startsWith(t.m));
+                    return (
+                      <Fragment key={t.m}>
+                        <tr>
+                          <td className={`${td} font-medium`}>
+                            {mrows.length ? (
+                              <button className="hover:text-forest" onClick={() => setOpen(open === k ? null : k)} aria-expanded={open === k}>
+                                {open === k ? "▾" : "▸"} {monthLabel(t.m)}
+                              </button>
+                            ) : (
+                              <span className="pl-4">{monthLabel(t.m)}</span>
+                            )}
+                          </td>
+                          <td className={tdr}>{mrows.length || "—"}</td>
+                          <td className={tdr}>{t.earned ? mx(t.earned) : "—"}</td>
+                          <td className={tdr}>{t.paid ? mx(t.paid) : "—"}</td>
+                          <td className={`${tdr} font-semibold`}>{mx(t.running)}</td>
+                        </tr>
+                        {open === k && (
+                          <tr>
+                            <td colSpan={5} className="border-b border-sand bg-cream/60 px-3 py-2">
+                              <table className="min-w-full border-collapse text-[12.5px]">
+                                <tbody>
+                                  {mrows.map((r) => (
+                                    <tr key={r.key}>
+                                      <td className={td}>{dayLabel(r.date)}</td>
+                                      <td className={td}>{r.name}</td>
+                                      <td className={td}>{r.description}</td>
+                                      <td className={tdr}>{r.people} ppl</td>
+                                      <td className={tdr}>{mx(r.charged)}</td>
+                                      <td className={`${tdr} font-semibold`}>{mx(r.commission)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
-            )}
-            {earnedRows.length > 0 && (
-              <details>
-                <summary className="cursor-pointer text-[12.5px] font-semibold text-forest">Bookings that earned commission ({earnedRows.length})</summary>
-                <table className="mt-2 min-w-full border-collapse">
-                  <tbody>
-                    {earnedRows.map((r) => (
-                      <tr key={r.key}>
-                        <td className={td}>{r.date}</td>
-                        <td className={td}>{r.name}</td>
-                        <td className={td}>{r.description}</td>
-                        <td className={tdr}>{r.people} ppl</td>
-                        <td className={tdr}>{mx(r.charged)}</td>
-                        <td className={`${tdr} font-semibold`}>{mx(r.commission)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
             )}
           </Box>
         );
@@ -1211,7 +1233,7 @@ function CommissionsTab({ rows, book, partners }: { rows: AcctRow[]; book: Book;
 
 /* ── Tab 5: year summary ──────────────────────────────────────────────── */
 
-function Breakdown({ title, rows, tax, by }: { title: string; rows: AcctRow[]; tax: number; by: (r: AcctRow) => string }) {
+function Breakdown({ title, rows, tax, by }: { title: string; rows: AcctRow[]; tax: Tax; by: (r: AcctRow) => string }) {
   const map = new Map<string, AcctRow[]>();
   rows.forEach((r) => {
     const k = by(r) || "Unknown";
@@ -1241,16 +1263,18 @@ function Breakdown({ title, rows, tax, by }: { title: string; rows: AcctRow[]; t
 }
 
 function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; partners: Partner[]; rate: number }) {
-  const years = [...new Set([...rows.map((r) => r.date.slice(0, 4)), today().slice(0, 4)])].filter(Boolean).sort().reverse();
-  const [year, setYear] = useState(years[0]);
-  const [taxInput, setTaxInput] = useState(String(book.taxRate));
+  const years = bookYears(rows, today());
+  const [year, setYear] = useState(today().slice(0, 4));
+  const [chFrom, setChFrom] = useState("");
+  const [chRate, setChRate] = useState("");
   const { busy, run } = useRun();
-  const tax = book.taxRate;
+  const tax = bookTax(book);
   const yr = rows.filter((r) => r.date.startsWith(year));
   const t = totals(yr, tax);
   const expenses = book.expenses.filter((e) => e.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date));
   const expTotal = expenses.reduce((s, e) => s + e.amount, 0);
-  const groups = new Set(yr.map((r) => r.groupId)).size;
+  const sold = salesSummary(yr, today()); // same counting as the dashboard and Profits
+  const groups = sold.customers;
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 
   return (
@@ -1262,17 +1286,42 @@ function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; 
         <button className={btnGhost} onClick={() => downloadCsv(`amanah-accounting-${year}.csv`, yr, book, year, tax, rate)}>
           Download the year for my accountant (Excel)
         </button>
-        <div className="ml-auto flex items-center gap-2 text-[12.5px] text-sage">
-          Tax rate
-          <input type="number" min={0} max={100} value={taxInput} onChange={(e) => setTaxInput(e.target.value)} className="w-16 rounded-lg border-[1.5px] border-sand bg-white px-2 py-1.5 text-right text-[12.5px] text-ink outline-none focus:border-forest" />%
-          {Number(taxInput) !== tax && (
-            <button className={btnGhost} disabled={busy} onClick={() => run(() => setTaxRate(Number(taxInput) || 0))}>Save</button>
-          )}
+        <div className="ml-auto text-right text-[12.5px] text-sage">
+          <div>
+            Tax: <strong className="text-ink">{taxLabel(tax)}</strong> — each booking uses the rate of its service date
+            {(book.taxChanges ?? []).map((c) => (
+              <button
+                key={c.from}
+                className="ml-2 text-[11.5px] underline underline-offset-2 hover:text-terracotta"
+                disabled={busy}
+                onClick={() => confirm(`Remove the change to ${c.rate}% from ${c.from}?`) && run(() => setTaxChanges((book.taxChanges ?? []).filter((x) => x.from !== c.from)))}
+              >
+                remove {c.from}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5 flex items-center justify-end gap-1.5">
+            New rate from
+            <input type="date" value={chFrom} onChange={(e) => setChFrom(e.target.value)} className="rounded-lg border-[1.5px] border-sand bg-white px-2 py-1 text-[12.5px] text-ink outline-none focus:border-forest" />
+            <input type="number" min={0} max={100} value={chRate} onChange={(e) => setChRate(e.target.value)} placeholder="%" className="w-16 rounded-lg border-[1.5px] border-sand bg-white px-2 py-1 text-right text-[12.5px] text-ink outline-none focus:border-forest" />%
+            <button
+              className={btnGhost}
+              disabled={busy || !chFrom || chRate === ""}
+              onClick={() =>
+                run(() => setTaxChanges([...(book.taxChanges ?? []).filter((x) => x.from !== chFrom), { from: chFrom, rate: Number(chRate) }]), () => {
+                  setChFrom("");
+                  setChRate("");
+                })
+              }
+            >
+              Save
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Groups / services" value={`${groups} / ${yr.length}`} hint={groups ? `${(yr.length / groups).toFixed(1)} services per group` : undefined} />
+        <Stat label="Clients / bookings" value={`${groups} / ${sold.bookings}`} hint={groups ? `${(sold.bookings / groups).toFixed(1)} bookings per client · ${sold.upcoming} upcoming` : undefined} />
         <Stat label="Revenue" value={mx(t.charged)} hint={`${usd(t.charged, rate)}${groups ? ` · ${mx(t.charged / groups)} avg per group` : ""}`} />
         <Stat label="Our cost" value={mx(t.cost)} />
         <Stat label="Fees + commission" value={mx(t.fee + t.commission)} />

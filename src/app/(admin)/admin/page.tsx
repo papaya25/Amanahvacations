@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { PageHead } from "./AdminUI";
-import { cancunToday, salesSummary, type SaleCategory } from "@/lib/accounting";
+import { bookYears, cancunToday, salesSummary, type SaleCategory } from "@/lib/accounting";
 import { getAccounting } from "./accounting/data";
 import {
   extractBookingEvents,
   getTransferEvents,
   flagEmoji,
-  fmtMXN,
   getAllOrders,
   getCustomers,
   getVisitStats,
@@ -49,9 +48,9 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
 export default async function AdminDashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string }>;
+  searchParams: Promise<{ m?: string; y?: string }>;
 }) {
-  const { m } = await searchParams;
+  const { m, y: yParam } = await searchParams;
   const [orders, customers, visits, acct] = await Promise.all([
     getAllOrders(),
     getCustomers(),
@@ -61,9 +60,13 @@ export default async function AdminDashboard({
 
   // Counts come from the accounting book: website orders, orders you added,
   // TutCasa transfers and the services recorded by hand — everything.
-  const sold = salesSummary(acct.rows, cancunToday());
+  // One year at a time, like Accounting → Year summary (same numbers there).
+  const years = bookYears(acct.rows, cancunToday());
+  const period = yParam === "all" || years.includes(yParam ?? "") ? (yParam as string) : cancunToday().slice(0, 4);
+  const rowsIn = period === "all" ? acct.rows : acct.rows.filter((r) => r.date.startsWith(period));
+  const sold = salesSummary(rowsIn, cancunToday());
   const when = (c: SaleCategory) => `${sold[c].done} done · ${sold[c].upcoming} upcoming`;
-  const LISTS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other services"]];
+  const LISTS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other & concierge services"]];
 
   // Calendar month (defaults to the current month; ?m=YYYY-MM to navigate).
   const now = new Date();
@@ -87,25 +90,36 @@ export default async function AdminDashboard({
   }
   const todayKey = now.getFullYear() === y && now.getMonth() + 1 === mo ? now.getDate() : -1;
 
-  const recent = orders.slice(0, 5);
-
   return (
     <>
       <PageHead
         eyebrow="Overview"
         title="Your business at a glance"
-        desc="Live numbers from your website — bookings, revenue and customers update the moment they happen."
+        desc="Live numbers — bookings, clients and visitors update the moment they happen. Money lives in Accounting and Profits (password)."
       />
 
       {/* Stats */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px]">
+        <span className="text-sage">Showing</span>
+        {[...years, "all"].map((yy) => (
+          <Link
+            key={yy}
+            href={`/admin?y=${yy}${m ? `&m=${m}` : ""}`}
+            className={`rounded-full px-3 py-1 font-semibold ${yy === period ? "bg-forest text-white" : "border border-sand text-ink hover:border-forest"}`}
+          >
+            {yy === "all" ? "All years" : yy}
+          </Link>
+        ))}
+        <span className="text-sage">— same counts as Accounting → Year summary</span>
+      </div>
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Tours" value={String(sold.Tour.bookings)} sub={when("Tour")} />
         <StatCard label="Parks" value={String(sold.Park.bookings)} sub={when("Park")} />
         <StatCard label="Packages" value={String(sold.Package.bookings)} sub={when("Package")} />
         <StatCard label="Airport transfers" value={String(sold.Transfer.bookings)} sub={when("Transfer")} />
-        <StatCard label="Other services" value={String(sold.Other.bookings + sold.Activity.bookings + sold.Stay.bookings)} sub="private chef, events, stays…" />
-        <StatCard label="Revenue" value={fmtMXN(sold.revenue)} sub={`${sold.bookings} bookings, incl. ${sold.upcoming} upcoming`} />
-        <StatCard label="Customers" value={String(sold.customers)} sub={`clients & groups served\n${customers.length} with a website account`} />
+        <StatCard label="Other & concierge services" value={String(sold.Other.bookings + sold.Activity.bookings + sold.Stay.bookings)} sub="private chef, birthdays, events, stays…" />
+        <StatCard label="Bookings" value={String(sold.bookings)} sub={`${sold.done} done · ${sold.upcoming} upcoming\nrevenue & profit: Accounting (password)`} />
+        <StatCard label="Clients / groups" value={String(sold.customers)} sub={`${customers.length} with a website account`} />
         <StatCard
           label="Visitors today"
           value={String(visits.today)}
@@ -114,9 +128,15 @@ export default async function AdminDashboard({
       </div>
 
       {/* Which tours / parks / packages */}
-      <div className="mt-4 rounded-[16px] border border-sand bg-white px-5 py-4">
-        <div className="mb-3 text-[11px] font-semibold uppercase tracking-[1.5px] text-sage">What you sold — all bookings</div>
-        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      <details className="group mt-4 rounded-[16px] border border-sand bg-white px-5 py-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold uppercase tracking-[1.5px] text-sage hover:text-forest [&::-webkit-details-marker]:hidden">
+          <span>What you sold — {period === "all" ? "all years" : period}</span>
+          <span className="normal-case tracking-normal text-forest">
+            <span className="group-open:hidden">Show which tours, parks &amp; packages ▸</span>
+            <span className="hidden group-open:inline">Hide ▾</span>
+          </span>
+        </summary>
+        <div className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {LISTS.filter(([c]) => sold[c].bookings > 0).map(([c, title]) => (
             <div key={c}>
               <div className="mb-1 font-serif text-[16px] font-semibold text-ink">{title}</div>
@@ -133,7 +153,7 @@ export default async function AdminDashboard({
             </div>
           ))}
         </div>
-      </div>
+      </details>
 
       {/* Where visitors come from */}
       {visits.countries.length > 0 && (
@@ -161,13 +181,13 @@ export default async function AdminDashboard({
           </h2>
           <div className="flex gap-2">
             <Link
-              href={`/admin?m=${prev}`}
+              href={`/admin?m=${prev}${yParam ? `&y=${yParam}` : ""}`}
               className="rounded-full border border-sand px-3.5 py-1.5 text-[12.5px] font-medium text-sage transition hover:border-forest hover:text-forest"
             >
               ← {MONTHS[(mo + 10) % 12].slice(0, 3)}
             </Link>
             <Link
-              href={`/admin?m=${next}`}
+              href={`/admin?m=${next}${yParam ? `&y=${yParam}` : ""}`}
               className="rounded-full border border-sand px-3.5 py-1.5 text-[12.5px] font-medium text-sage transition hover:border-forest hover:text-forest"
             >
               {MONTHS[mo % 12].slice(0, 3)} →
@@ -218,37 +238,6 @@ export default async function AdminDashboard({
             No dated bookings yet — when customers book tours or packages with dates, they appear
             here automatically.
           </p>
-        )}
-      </div>
-
-      {/* Recent orders */}
-      <div className="mt-6 rounded-[18px] border border-sand bg-white p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-serif text-[20px] font-semibold text-ink">Latest orders</h2>
-          <Link href="/admin/orders" className="text-[12.5px] font-semibold text-forest underline underline-offset-2">
-            View all →
-          </Link>
-        </div>
-        {recent.length === 0 ? (
-          <p className="text-[13px] text-sage">
-            No orders yet — they&apos;ll show up here the moment someone books.
-          </p>
-        ) : (
-          <div className="divide-y divide-sand">
-            {recent.map((o) => (
-              <div key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-[13px]">
-                <span className="font-mono font-semibold text-ink">{o.id}</span>
-                <span className="text-sage">
-                  {new Date(o.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                </span>
-                <span className="text-ink">{o.customer_name}</span>
-                <span className="ml-auto font-semibold text-ink">{fmtMXN(o.total)}</span>
-                <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#8a6a1e]">
-                  {o.status}
-                </span>
-              </div>
-            ))}
-          </div>
         )}
       </div>
 

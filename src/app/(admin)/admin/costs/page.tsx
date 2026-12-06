@@ -102,20 +102,9 @@ export default function CostsAdmin() {
       />
 
       <div className="space-y-5">
-        <Card title="Tax rate">
-          <div className="max-w-[200px]">
-            <Field
-              label="Corporate tax"
-              type="number"
-              suffix="%"
-              value={value.taxRate === 0 ? "" : value.taxRate}
-              onChange={(v) => setValue({ ...value, taxRate: Number(v) || 0 })}
-            />
-          </div>
-          <p className="mt-2 text-[12px] text-sage">
-            Used to show profit after tax on the dashboard (default 30%).
-          </p>
-        </Card>
+        <p className="text-[12.5px] text-sage">
+          The tax rate is set in one place only: Accounting → Year summary. Profits and Accounting both use it.
+        </p>
 
         {CATEGORIES.map((cat) => {
           const rows = value.rows

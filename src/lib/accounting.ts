@@ -231,7 +231,26 @@ export type RowMath = {
 
 /** Profit math for one row. Negative results are allowed (cost can exceed
     what we charged — that's a real loss, not a mistake). */
-export function rowMath(r: Pick<AcctRow, "charged" | "cost" | "fee" | "commission">, taxRatePct: number): RowMath {
+/** Tax: one rate, or a base rate + dated changes ("30% from 2027-01-01"). */
+export type TaxChange = { from: string; rate: number };
+export type Tax = number | { base: number; changes: TaxChange[] };
+export const bookTax = (b: Pick<Book, "taxRate" | "taxChanges">): Tax => (b.taxChanges?.length ? { base: b.taxRate, changes: b.taxChanges } : b.taxRate);
+/** The rate in force on a service date. */
+export function taxOn(tax: Tax, date = ""): number {
+  if (typeof tax === "number") return tax;
+  const c = [...tax.changes].sort((a, b) => a.from.localeCompare(b.from)).filter((x) => x.from <= date).pop();
+  return c ? c.rate : tax.base;
+}
+/** "0% until 31 Dec 2026 · 30% from 1 Jan 2027" */
+export function taxLabel(tax: Tax): string {
+  if (typeof tax === "number") return `${tax}%`;
+  const ch = [...tax.changes].sort((a, b) => a.from.localeCompare(b.from));
+  const d = (x: string) => new Date(`${x}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return [`${tax.base}% before ${d(ch[0].from)}`, ...ch.map((c) => `${c.rate}% from ${d(c.from)}`)].join(" · ");
+}
+
+export function rowMath(r: Pick<AcctRow, "charged" | "cost" | "fee" | "commission"> & { date?: string }, taxIn: Tax): RowMath {
+  const taxRatePct = taxOn(taxIn, r.date);
   const gross = r.charged - r.cost;
   const net = gross - r.fee - r.commission;
   const tax = net > 0 ? Math.round((net * taxRatePct) / 100) : 0;
@@ -324,7 +343,7 @@ export type Expense = { id: string; date: string; name: string; description: str
     month starts from `balance` (+ = they owe us). */
 export type Close = { id: string; partner: string; month: string; balance: number; agreedOn: string; note: string };
 
-export type Book = { taxRate: number; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[] };
+export type Book = { taxRate: number; taxChanges?: TaxChange[]; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[] };
 export const EMPTY_BOOK: Book = { taxRate: 0, entries: [], payments: [], expenses: [], closes: [] };
 
 /** Last day of "YYYY-MM". */
@@ -514,7 +533,7 @@ const categoryOf = (s: ServiceType): SaleCategory =>
     e.g. a park ticket paid partly through TutCasa — count once). Bookkeeping
     lines with no money (corrections) aren't sales. Profit uses the numbers
     saved on each booking, so later price changes never rewrite it. */
-export function salesSummary(rows: AcctRow[], today: string, taxRatePct = 0): SalesSummary {
+export function salesSummary(rows: AcctRow[], today: string, taxRatePct: Tax = 0): SalesSummary {
   const empty = (name: string) => ({ name, bookings: 0, people: 0, revenue: 0, profit: 0, done: 0, upcoming: 0, items: [] as SoldItem[] });
   const out = Object.fromEntries(SALE_CATEGORIES.map((c) => [c, empty(c)])) as unknown as SalesSummary;
   const groups = new Map<string, AcctRow[]>();
@@ -553,3 +572,8 @@ export function salesSummary(rows: AcctRow[], today: string, taxRatePct = 0): Sa
     profit: cats.reduce((s, c) => s + c.profit, 0),
   });
 }
+
+/** Years that have bookings (plus this year), newest first — the same year
+    picker everywhere, so the dashboard, Profits and Accounting match. */
+export const bookYears = (rows: Pick<AcctRow, "date">[], today: string) =>
+  [...new Set([...rows.map((r) => r.date.slice(0, 4)), today.slice(0, 4)])].filter(Boolean).sort().reverse();
