@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types scripts/accounting-check.mts
 import assert from "node:assert";
-import { countryFromPhone, matchPartner, DEFAULT_PARTNERS, buildBalances, periodStatement, rowMath, partnerTransferRate, seatPax, transferCostId, isBabyAge, parseStripeRef, isLocked, monthEnd } from "../src/lib/accounting.ts";
+import { countryFromPhone, matchPartner, DEFAULT_PARTNERS, buildBalances, periodStatement, rowMath, partnerTransferRate, seatPax, transferCostId, isBabyAge, parseStripeRef, isLocked, monthEnd, forPartner, whoPays, salesSummary } from "../src/lib/accounting.ts";
 assert.equal(countryFromPhone("+1 8196647489")?.name, "Canada");
 assert.equal(countryFromPhone("+1 (678) 717-7781")?.name, "USA");
 assert.equal(countryFromPhone("+44 7946 472769")?.name, "United Kingdom");
@@ -106,5 +106,26 @@ console.log("happened-only ok");
   assert.equal(isLocked(closes, "TutCasa", "2026-11-01", DEFAULT_PARTNERS), false);
   assert.equal(isLocked(closes, "JF", "2026-10-01", DEFAULT_PARTNERS), false);
   assert.equal(monthEnd("2027-02"), "2027-02-28");
+  // Open account: starts at the agreed balance, only lines after the agreed month.
+  const op = periodStatement(t, "open");
+  assert.deepEqual([op.broughtForward, op.lines.length, op.carried], [1000, 1, 1200]);
+  assert.equal(forPartner(t.lines[0].label, "TutCasa").includes("TutCasa's guest — TutCasa pays Amanah"), true);
+  assert.equal(whoPays(1200, "TutCasa"), "TutCasa pays Amanah $1,200");
+  assert.equal(whoPays(-50, "JF"), "Amanah pays JF $50");
   console.log("closes + adjustments ok");
+}
+
+// What we sold: a split park ticket counts once, corrections aren't sales, transfers grouped.
+{
+  const r = (o: Partial<typeof base>) => ({ ...base, groupKey: "g1", people: 2, cost: 0, fee: 0, commission: 0, ...o });
+  const s = salesSummary([
+    r({ date: "2026-10-30", service: "Park", description: "Xcaret Plus", charged: 7000 }),
+    r({ date: "2026-10-30", service: "Park", description: "Xcaret Plus — part paid through TutCasa", charged: 1800 }),
+    r({ date: "2026-11-01", service: "Other", description: "JF correction", charged: 0, cost: 350 }),
+    r({ date: "2026-11-02", service: "Airport pickup", charged: 1300 }),
+    r({ date: "2027-01-02", service: "Airport drop-off", charged: 1300, groupKey: "g2" }),
+  ] as never, "2026-12-06");
+  assert.deepEqual([s.Park.bookings, s.Park.items[0].name, s.Park.revenue, s.Other.bookings], [1, "Xcaret Plus", 8800, 0]);
+  assert.deepEqual([s.Transfer.bookings, s.Transfer.done, s.Transfer.upcoming, s.customers], [2, 1, 1, 2]);
+  console.log("sales summary ok");
 }

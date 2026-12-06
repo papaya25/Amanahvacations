@@ -402,22 +402,24 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
     });
   }
 
-  // Freeze: once a service has happened, save its cost / commission / price on
+  // Freeze: as soon as a booking exists, save its cost / commission / price on
   // it, so changing the cost table, a partner's % or the transfer rate later
-  // only affects new bookings — never months already settled.
+  // only affects NEW bookings. Editing a booking unfreezes it (re-frozen here).
+  // ponytail: a booking whose cost is still 0 (missing from the cost table)
+  // waits, so adding that cost later still reaches it.
   if (opts.freeze !== false) {
     const today = cancunToday();
     const sb = createAdminClient();
     const byKey = new Map(rows.map((r) => [r.key, r]));
     for (const o of orders) {
       const r = byKey.get(`o:${o.id}`);
-      if (!r || r.date > today || o.acct?.frozen) continue;
+      if (!r || !r.cost || o.acct?.frozen) continue;
       o.acct = { ...(o.acct ?? {}), frozen: { on: today, cost: r.cost, commission: r.commission, charged: r.charged } };
       await sb.from("orders").update({ acct: o.acct }).eq("id", o.id);
     }
     for (const t of (transferData ?? []) as TransferRaw[]) {
       const r = byKey.get(`t:${t.transfer_id}`);
-      if (!r || r.date > today || t.acct?.frozen) continue;
+      if (!r || !r.cost || t.acct?.frozen) continue;
       t.acct = { ...(t.acct ?? {}), frozen: { on: today, cost: r.cost, commission: r.commission, charged: r.charged } };
       await sb.from("tutcasa_transfers").update({ acct: t.acct }).eq("transfer_id", t.transfer_id);
     }

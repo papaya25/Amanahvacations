@@ -440,6 +440,23 @@ const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
     what was owed before it → its lines → what's owed at the end. After an
     agreed close, "before it" starts from the agreed balance. */
 export function periodStatement(b: PartnerBalance, period: string) {
+  if (period === "open") {
+    // The open account: from the last agreed balance (or the very start) to today.
+    const from = b.agreed ? monthEnd(b.agreed.month) : "";
+    const lines = b.lines.filter((l) => l.date > from);
+    const by = (t: BalanceLine["type"]) => lines.filter((l) => l.type === t).reduce((s, l) => s + l.amount, 0);
+    const broughtForward = b.agreed ? b.agreed.balance : 0;
+    return {
+      broughtForward,
+      owesUs: by("owesUs"),
+      weOwe: -by("weOwe"),
+      theyPaid: -by("theyPaid"),
+      wePaid: by("wePaid"),
+      carried: broughtForward + lines.reduce((s, l) => s + l.amount, 0),
+      lines,
+      afterClose: !!b.agreed,
+    };
+  }
   const start = period.length === 4 ? `${period}-01-01` : `${period}-01`;
   const lines = b.lines.filter((l) => l.date.startsWith(period));
   const sum = (t: BalanceLine["type"]) => lines.filter((l) => l.type === t).reduce((s, l) => s + l.amount, 0);
@@ -455,4 +472,84 @@ export function periodStatement(b: PartnerBalance, period: string) {
     lines,
     afterClose,
   };
+}
+
+/** A statement line worded for the partner who receives it. */
+export function forPartner(label: string, partner: string): string {
+  return label
+    .replace("their guest — they pay us", `${partner}'s guest — ${partner} pays Amanah`)
+    .replace("client paid them", `client paid ${partner}`)
+    .replace(/their cost \(client paid us\)/, `${partner}'s cost (client paid Amanah)`)
+    .replace("their cost", `${partner}'s cost`)
+    .replace("their commission", `${partner}'s commission`)
+    .replace("their part", `${partner}'s part`)
+    .replace(/^They paid us/, `${partner} paid Amanah`)
+    .replace(/^We paid them/, `Amanah paid ${partner}`);
+}
+
+/** "TutCasa pays Amanah 2,894" / "Amanah pays JF 1,200" / "Settled". */
+export function whoPays(n: number, partner: string): string {
+  const v = `$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
+  return n > 0 ? `${partner} pays Amanah ${v}` : n < 0 ? `Amanah pays ${partner} ${v}` : "Settled — nobody owes anything";
+}
+
+/* ── What we sold: counts per category and per item, from the book ─────── */
+
+export const SALE_CATEGORIES = ["Package", "Tour", "Park", "Transfer", "Stay", "Activity", "Other"] as const;
+export type SaleCategory = (typeof SALE_CATEGORIES)[number];
+export type SoldItem = { name: string; bookings: number; people: number; revenue: number; profit: number };
+export type SalesSummary = Record<SaleCategory, SoldItem & { done: number; upcoming: number; items: SoldItem[] }> & {
+  customers: number; // distinct clients / groups
+  bookings: number;
+  done: number;
+  upcoming: number;
+  revenue: number;
+  profit: number;
+};
+
+const categoryOf = (s: ServiceType): SaleCategory =>
+  s === "Airport pickup" || s === "Airport drop-off" || s === "Airport transfer" ? "Transfer" : s;
+
+/** One booking = one client, one day, one service (rows split for partners —
+    e.g. a park ticket paid partly through TutCasa — count once). Bookkeeping
+    lines with no money (corrections) aren't sales. Profit uses the numbers
+    saved on each booking, so later price changes never rewrite it. */
+export function salesSummary(rows: AcctRow[], today: string, taxRatePct = 0): SalesSummary {
+  const empty = (name: string) => ({ name, bookings: 0, people: 0, revenue: 0, profit: 0, done: 0, upcoming: 0, items: [] as SoldItem[] });
+  const out = Object.fromEntries(SALE_CATEGORIES.map((c) => [c, empty(c)])) as unknown as SalesSummary;
+  const groups = new Map<string, AcctRow[]>();
+  for (const r of rows) {
+    if (!r.charged && r.service === "Other") continue; // corrections, not sales
+    const k = `${r.groupKey}|${r.date}|${r.service}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const clients = new Set<string>();
+  for (const g of groups.values()) {
+    const main = [...g].sort((a, b) => b.charged - a.charged)[0];
+    const cat = out[categoryOf(main.service)];
+    const name = categoryOf(main.service) === "Transfer" ? main.service : (main.description || main.service).split(" — ")[0].trim();
+    const revenue = g.reduce((s, r) => s + r.charged, 0);
+    const profit = g.reduce((s, r) => s + rowMath(r, taxRatePct).net, 0);
+    const people = Math.max(...g.map((r) => r.people || 0));
+    let item = cat.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
+    if (!item) cat.items.push((item = { name, bookings: 0, people: 0, revenue: 0, profit: 0 }));
+    for (const t of [cat, item]) {
+      t.bookings += 1;
+      t.people += people;
+      t.revenue += revenue;
+      t.profit += profit;
+    }
+    cat[main.date > today ? "upcoming" : "done"] += 1;
+    clients.add(main.groupKey);
+  }
+  for (const c of SALE_CATEGORIES) out[c].items.sort((a, b) => b.bookings - a.bookings || b.revenue - a.revenue);
+  const cats = SALE_CATEGORIES.map((c) => out[c]);
+  return Object.assign(out, {
+    customers: clients.size,
+    bookings: cats.reduce((s, c) => s + c.bookings, 0),
+    done: cats.reduce((s, c) => s + c.done, 0),
+    upcoming: cats.reduce((s, c) => s + c.upcoming, 0),
+    revenue: cats.reduce((s, c) => s + c.revenue, 0),
+    profit: cats.reduce((s, c) => s + c.profit, 0),
+  });
 }

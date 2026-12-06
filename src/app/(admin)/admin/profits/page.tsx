@@ -2,44 +2,22 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { PageHead } from "../AdminUI";
 import { PROFITS_COOKIE, verifyProfitsToken } from "@/lib/adminAuth";
-import { fmtMXN, getAllOrders, isSale, type OrderRow } from "../dashboard-data";
+import { fmtMXN, getAllOrders, type OrderRow } from "../dashboard-data";
+import { cancunToday, salesSummary, type AcctRow, type SaleCategory } from "@/lib/accounting";
+import { getAccounting } from "../accounting/data";
 import {
   abandonedCheckouts,
   buildSalesStats,
   getCosts,
   getServiceMargins,
-  getTransferJobsLedger,
-  itemCost,
-  isRealizedSale,
-  type TransferJobsLedger,
-  type CostRow,
   type MarginRow,
   type SalesStats,
   type SoldLine,
 } from "./profit-data";
 import UnlockForm from "./UnlockForm";
 import { lockProfits } from "./actions";
-import type { CartItem } from "@/lib/cart";
 
 export const dynamic = "force-dynamic";
-
-/* Online payment-processor fees, absorbed by Amanah (customers pay the shown
-   price). Stripe rate verified against a real charge on this account (foreign
-   card — most guests): 4.1% + MX$3, plus 16% IVA on the fee.
-   ponytail: PayPal / Mercado Pago are published-rate estimates; swap in real
-   per-charge fees from the providers' APIs if exact accounting is needed. */
-const PROCESSOR_FEES: Record<string, { pct: number; fixed: number }> = {
-  "Credit / Debit Card": { pct: 4.1, fixed: 3 },
-  PayPal: { pct: 3.95, fixed: 4 },
-  "Mercado Pago": { pct: 3.49, fixed: 4 },
-};
-
-/** Estimated processor fee (MXN) on an order — only for paid online orders. */
-function orderFee(o: OrderRow): number {
-  const rate = PROCESSOR_FEES[o.payment_method];
-  if (!rate || !o.status.startsWith("Paid") || o.total <= 0) return 0;
-  return Math.round(((o.total * rate.pct) / 100 + rate.fixed) * 1.16);
-}
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -68,7 +46,7 @@ export default async function ProfitsPage({
   const { tab: rawTab } = await searchParams;
   const tab: TabId = (TABS.some((t) => t.id === rawTab) ? rawTab : "overview") as TabId;
 
-  const [orders, costs] = await Promise.all([getAllOrders(), getCosts()]);
+  const [orders, acct, costs] = await Promise.all([getAllOrders(), getAccounting(), getCosts()]);
 
   return (
     <>
@@ -105,64 +83,33 @@ export default async function ProfitsPage({
         ))}
       </div>
 
-      {tab === "overview" && <OverviewTab orders={orders} costRows={costs.rows} taxRate={costs.taxRate} />}
+      {tab === "overview" && <OverviewTab rows={acct.rows} taxRate={costs.taxRate} />}
       {tab === "margins" && <MarginsTab />}
-      {tab === "sales" && <SalesTab orders={orders} costRows={costs.rows} />}
+      {tab === "sales" && <SalesTab orders={orders} rows={acct.rows} />}
     </>
   );
 }
 
 /* ── Tab 1 — Overview (unchanged numbers) ──────────────────────────────── */
 
-async function OverviewTab({
-  orders,
-  costRows,
-  taxRate,
-}: {
-  orders: OrderRow[];
-  costRows: CostRow[];
-  taxRate: number;
-}) {
-  const sales = orders.filter(isSale);
-  // Airport-transfer jobs (the queue) are real business too.
-  const transferJobs = await getTransferJobsLedger();
-
+function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: number }) {
+  // Every booking keeps the cost / commission / price it had when it was made
+  // (Accounting saves them), so changing Costs or prices never rewrites this.
   let revenue = 0;
   let totalCost = 0;
   let totalFees = 0;
   const missing = new Set<string>();
   const perMonth = new Map<string, { revenue: number; cost: number }>();
-
-  for (const o of sales) {
-    let c = 0;
-    for (const it of o.items) {
-      const ic = itemCost(it, costRows);
-      if (ic === null) {
-        if (it.total > 0) missing.add(it.title);
-      } else {
-        c += ic;
-      }
-    }
-    const fee = orderFee(o);
-    c += fee;
-    totalFees += fee;
-    revenue += o.total;
+  for (const r of rows) {
+    const c = r.cost + r.fee + r.commission;
+    if (!r.cost && r.charged > 0 && r.service !== "Other") missing.add(`${r.name || "—"} · ${r.description || r.service}`);
+    revenue += r.charged;
     totalCost += c;
-    const key = o.created_at.slice(0, 7);
-    const m = perMonth.get(key) ?? { revenue: 0, cost: 0 };
-    m.revenue += o.total;
+    totalFees += r.fee;
+    const m = perMonth.get(r.date.slice(0, 7)) ?? { revenue: 0, cost: 0 };
+    m.revenue += r.charged;
     m.cost += c;
-    perMonth.set(key, m);
-  }
-
-  // Fold the transfer jobs in: headline numbers + their travel-date months.
-  revenue += transferJobs.revenue;
-  totalCost += transferJobs.cost;
-  for (const [key, v] of Object.entries(transferJobs.perMonth)) {
-    const m = perMonth.get(key) ?? { revenue: 0, cost: 0 };
-    m.revenue += v.revenue;
-    m.cost += v.cost;
-    perMonth.set(key, m);
+    perMonth.set(r.date.slice(0, 7), m);
   }
 
   const profit = revenue - totalCost;
@@ -187,27 +134,15 @@ async function OverviewTab({
         ))}
       </div>
 
-      {totalFees > 0 && (
-        <p className="mt-3 text-[12px] text-sage">
-          Costs include an estimated {fmtMXN(totalFees)} in card/online payment fees (Stripe,
-          PayPal, Mercado Pago), which you absorb.
-        </p>
-      )}
-
-      {transferJobs.count > 0 && (
-        <p className="mt-3 text-[12px] text-sage">
-          Includes {transferJobs.count} airport transfer{transferJobs.count !== 1 ? "s" : ""} from
-          the queue: {fmtMXN(transferJobs.revenue)} revenue · {fmtMXN(transferJobs.cost)} cost.
-          {transferJobs.unpriced > 0 && (
-            <strong className="text-terracotta"> {transferJobs.unpriced} of them have no price set — Edit them in the Airport Transfers queue so profit is accurate.</strong>
-          )}
-        </p>
-      )}
+      <p className="mt-3 text-[12px] text-sage">
+        Every booking in Accounting — website, added by hand, TutCasa, transfers — by service date. Costs include
+        partner costs, commissions and {fmtMXN(totalFees)} of card/PayPal fees. Each booking keeps the prices and
+        costs it had when it was booked: changing Costs or prices only affects new bookings.
+      </p>
 
       {missing.size > 0 && (
         <div className="mt-4 rounded-[14px] border border-[#f0dfa0] bg-[#fffdf5] px-4 py-3 text-[12.5px] leading-[1.6] text-[#7a5a1e]">
-          <strong>Costs missing for:</strong> {[...missing].join(", ")} — add them in the Costs
-          section so profit is accurate.
+          <strong>No cost recorded for:</strong> {[...missing].join(", ")} — add it in Costs or type it in Accounting so profit is accurate.
         </div>
       )}
 
@@ -341,70 +276,47 @@ function MarginTr({ r }: { r: MarginRow }) {
 
 /* ── Tab 3 — Sales statistics ──────────────────────────────────────────── */
 
-async function SalesTab({ orders, costRows }: { orders: OrderRow[]; costRows: CostRow[] }) {
-  const stats: SalesStats = buildSalesStats(orders);
-  const transfers: TransferJobsLedger = await getTransferJobsLedger();
-
-  /* Overall number / revenue / profit per category (same cost matching as
-     the Overview tab). */
-  const cat = {
-    package: { n: 0, revenue: 0, cost: 0 },
-    tour: { n: 0, revenue: 0, cost: 0 },
-  };
-  for (const o of orders.filter(isRealizedSale)) {
-    const fee = orderFee(o);
-    for (const it of o.items) {
-      if (it.kind !== "package" && it.kind !== "tour") continue;
-      const c = cat[it.kind];
-      const total = Number(it.total) || 0;
-      c.n += 1;
-      c.revenue += total;
-      c.cost += (itemCost(it, costRows) ?? 0) + (o.total > 0 ? (fee * total) / o.total : 0);
-    }
-  }
+function SalesTab({ orders, rows }: { orders: OrderRow[]; rows: AcctRow[] }) {
+  const stats: SalesStats = buildSalesStats(orders); // lead time, promo codes, package add-ons (website orders)
+  const sold = salesSummary(rows, cancunToday());
   const abandoned = abandonedCheckouts(orders);
+  const CARDS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other services"]];
+  const shown = CARDS.filter(([c]) => sold[c].bookings > 0);
+  const people = shown.reduce((s, [c]) => s + sold[c].people, 0);
+  const asLines = (c: SaleCategory): SoldLine[] => sold[c].items.map((i) => ({ name: i.name, units: i.bookings, revenue: i.revenue, people: i.people }));
 
-  // Payment split across orders AND transfers (methods set on manual jobs).
-  const paySplit = new Map(stats.paymentSplit.map((p) => [p.method, p.count]));
-  for (const [m, n] of Object.entries(transfers.methods)) {
-    paySplit.set(m, (paySplit.get(m) ?? 0) + n);
-  }
-  const paymentSplit = [...paySplit.entries()]
-    .map(([method, count]) => ({ method, count }))
-    .sort((a, b) => b.count - a.count);
+  const pay = new Map<string, number>();
+  for (const r of rows) if (r.charged > 0) pay.set(r.method || "Not set", (pay.get(r.method || "Not set") ?? 0) + 1);
+  const paymentSplit = [...pay.entries()].map(([method, count]) => ({ method, count })).sort((a, b) => b.count - a.count);
 
   return (
     <>
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Bookings" value={String(stats.totalOrders + transfers.count)} hint="orders + airport transfers" />
-        <StatCard label="Revenue" value={fmtMXN(stats.totalRevenue + transfers.revenue)} hint="orders + airport transfers" />
-        <StatCard label="Avg order value" value={fmtMXN(stats.avgOrderValue)} />
-        <StatCard label="Avg group size" value={stats.avgGroupSize ? `${stats.avgGroupSize} people` : "—"} />
+        <StatCard label="Bookings" value={String(sold.bookings)} hint={`${sold.done} done · ${sold.upcoming} upcoming`} />
+        <StatCard label="Revenue" value={fmtMXN(sold.revenue)} hint="all bookings in Accounting" />
+        <StatCard label="Avg booking value" value={fmtMXN(sold.bookings ? Math.round(sold.revenue / sold.bookings) : 0)} />
+        <StatCard label="Avg group size" value={sold.bookings ? `${Math.round((people / sold.bookings) * 10) / 10} people` : "—"} />
         <StatCard
           label="Avg booking lead time"
           value={stats.avgLeadDays === null ? "—" : `${stats.avgLeadDays} days`}
-          hint="How far ahead people book — useful for ad timing"
+          hint="How far ahead people book online — useful for ad timing"
         />
       </div>
 
-      <div className="mt-6 grid gap-3.5 sm:grid-cols-3">
-        <SummaryCard title="Packages sold" n={cat.package.n} revenue={cat.package.revenue} profit={cat.package.revenue - cat.package.cost} />
-        <SummaryCard title="Tours sold" n={cat.tour.n} revenue={cat.tour.revenue} profit={cat.tour.revenue - cat.tour.cost} />
-        <SummaryCard
-          title="Airport transfers"
-          n={transfers.count}
-          revenue={transfers.revenue}
-          profit={transfers.profit}
-          sub="scheduled + completed rides (incl. TutCasa's free arrivals at 0 revenue)"
-        />
+      <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map(([c, title]) => (
+          <SummaryCard key={c} title={`${title} sold`} n={sold[c].bookings} revenue={sold[c].revenue} profit={sold[c].profit} sub={`${sold[c].done} done · ${sold[c].upcoming} upcoming`} />
+        ))}
       </div>
 
-      <div className="mt-6">
-        <SoldTable
-          title="Add-ons sold"
-          lines={stats.addons}
-          note={`Revenue estimated from catalogue prices (add-ons are charged inside the package total). Airport transfers requested at checkout: ${stats.transfersRequested}.`}
-        />
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        {shown.filter(([c]) => c !== "Transfer").map(([c, title]) => (
+          <SoldTable key={c} title={`${title} — which ones`} lines={asLines(c)} />
+        ))}
+        <SoldTable title="Airport transfers — which ones" lines={asLines("Transfer")} />
+        {stats.addons.length > 0 && (
+          <SoldTable title="Add-ons inside packages (website)" lines={stats.addons} note="Revenue estimated from catalogue prices (add-ons are charged inside the package total)." />
+        )}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

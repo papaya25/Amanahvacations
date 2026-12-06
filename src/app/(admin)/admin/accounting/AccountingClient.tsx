@@ -12,8 +12,10 @@ import {
   SOURCES,
   buildBalances,
   cancunToday,
+  forPartner,
   isLocked,
   periodStatement,
+  whoPays,
   type BalanceLine,
   matchPartner,
   rowMath,
@@ -21,6 +23,7 @@ import {
   type Book,
   type LedgerEntry,
   type Partner,
+  type PartnerBalance,
   type Payment,
   type ServiceType,
 } from "@/lib/accounting";
@@ -38,11 +41,20 @@ const today = cancunToday;
 const usd = (n: number, rate: number) => `${n < 0 ? "−" : ""}US$${Math.abs(Math.round(n / rate)).toLocaleString("en-US")}`;
 
 /* ── Export for the accountant: CSV (opens directly in Excel) ──────────── */
-function downloadCsv(filename: string, rows: AcctRow[], book: Book, period: string, tax: number, rate: number) {
+function saveCsv(filename: string, lines: unknown[][]) {
   const cell = (v: unknown) => {
     const s = v == null ? "" : String(v);
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
+  const csv = "\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function downloadCsv(filename: string, rows: AcctRow[], book: Book, period: string, tax: number, rate: number) {
   const p = (x: number | null) => (x == null ? "" : Math.round(x * 1000) / 10);
   const lines: unknown[][] = [
     [`Amanah Vacations — accounting ${period} (MXN; USD at ${rate} MXN per USD; tax ${tax}%)`],
@@ -67,12 +79,31 @@ function downloadCsv(filename: string, rows: AcctRow[], book: Book, period: stri
   lines.push([], ["BUSINESS EXPENSES"], ["Date", "Expense", "Description", "Amount MXN", "Receipt"]);
   exps.forEach((x) => lines.push([x.date, x.name, x.description, x.amount, x.receipt ? "yes" : ""]));
   lines.push(["TOTAL EXPENSES", "", "", exps.reduce((s, x) => s + x.amount, 0)]);
-  const csv = "\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  saveCsv(filename, lines);
+}
+
+/** A partner's statement worded for them — the same content as the PDF. */
+function downloadStatement(b: PartnerBalance, period: string, label: string) {
+  const st = periodStatement(b, period);
+  const up = period === "open" || cancunToday().startsWith(period) ? b.upcoming : [];
+  const KIND = { theyOwe: "Service", theirCost: "Service cost", commission: "Commission", payment: "Payment", adjustment: "Adjustment" };
+  let run = st.broughtForward;
+  const lines: unknown[][] = [
+    [`Amanah Vacations — statement of account — ${b.name} — ${label}`],
+    [`Issued ${cancunToday()} · MXN · + = ${b.name} owes Amanah · − = Amanah owes ${b.name}`],
+    [],
+    ["Date", "Type", "Details", "Amount MXN", "Balance MXN"],
+    ["", "", period === "open" && b.agreed ? `Agreed balance at the end of ${monthLabel(b.agreed.month)}` : period === "open" ? "Opening balance" : "Balance brought forward", "", st.broughtForward],
+    ...st.lines.map((l) => [l.date, KIND[l.section], forPartner(l.label, b.name), l.amount, (run += l.amount)]),
+  ];
+  if (up.length) {
+    lines.push([], ["BOOKED, NOT DONE YET"], ["Date", "", "Details", "Amount MXN"]);
+    up.forEach((l) => lines.push([l.date, "", forPartner(l.label, b.name), l.amount]));
+  }
+  const upTotal = up.reduce((s, l) => s + l.amount, 0);
+  lines.push([], [up.length ? "To settle everything done until today" : "Balance", "", whoPays(st.carried, b.name)]);
+  if (up.length) lines.push(["To settle including the booked services", "", whoPays(st.carried + upTotal, b.name)]);
+  saveCsv(`${b.name} statement ${period === "open" ? cancunToday() : period}.csv`, lines);
 }
 
 /** "Attach receipt": uploads to the private bucket, hands back the stored path. */
@@ -603,11 +634,13 @@ function BalancesTab({
   const months: string[] = [];
   for (let m = thisMonth; m >= first; m = prevMonth(m)) months.push(m);
   const years = [...new Set(months.map((m) => m.slice(0, 4)))];
-  const [year, setYear] = useState(thisMonth); // a month "2026-11" or a year "2026"
-  const isYear = year.length === 4;
-  const span = isYear ? "year" : "month";
+  const [year, setYear] = useState(thisMonth); // a month "2026-11", a year "2026", or "open" (since last agreed)
+  const isOpen = year === "open";
+  const isYear = /^\d{4}$/.test(year);
+  const span = isOpen ? "agreed" : isYear ? "year" : "month";
   const [open, setOpen] = useState<string | null>(null);
-  const current = year === thisMonth || year === thisMonth.slice(0, 4);
+  const current = isOpen || year === thisMonth || year === thisMonth.slice(0, 4);
+  const periodName = isOpen ? "open account" : isYear ? year : monthLabel(year);
 
   const owedToUs = all.filter((b) => b.balance > 0).reduce((s, b) => s + b.balance, 0);
   const weOwe = all.filter((b) => b.balance < 0).reduce((s, b) => s - b.balance, 0);
@@ -624,10 +657,11 @@ function BalancesTab({
         <Stat label="You owe partners (today)" value={mx(weOwe)} bad={weOwe > 0} />
       </div>
       <Box
-        title={`Balances by partner — ${isYear ? year : monthLabel(year)}`}
+        title={`Balances by partner — ${isOpen ? "open account (since last agreed)" : periodName}`}
         desc="Only services that have happened count; upcoming ones are listed under the balance. They owe you: their guests' transfers and services (TutCasa), or your profit when a client paid them directly (cash, their card terminal). You owe them: their cost when a client paid you (Stripe, PayPal, Wise) and the commission they earned. At the end of each month, send the statement to the partner and click “Mark agreed” once they confirm — that month is then locked and the next one starts from the agreed number."
         right={
           <select value={year} onChange={(e) => { setYear(e.target.value); setOpen(null); }} aria-label="Month or year" className="rounded-full border border-sand bg-white px-4 py-2 text-[13px] text-ink outline-none focus:border-forest">
+            <option value="open">Open account — since last agreed</option>
             <optgroup label="Month">{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</optgroup>
             <optgroup label="Whole year">{years.map((y) => <option key={y} value={y}>{y} — whole year</option>)}</optgroup>
           </select>
@@ -637,7 +671,7 @@ function BalancesTab({
           <table className="min-w-full border-collapse">
             <thead>
               <tr>
-                {["Partner", `From last ${span}`, "They owe you", "You owe them", "They paid you", "You paid them", current ? "Balance now" : `End of ${span}`, "Agreed", ""].map((h, i) => (
+                {["Partner", isOpen ? "Last agreed" : `From last ${span}`, "They owe you", "You owe them", "They paid you", "You paid them", current ? "Balance now" : `End of ${span}`, "Agreed", ""].map((h, i) => (
                   <th key={h + i} className={`${th} ${i > 0 ? "text-right" : ""}`}>{h}</th>
                 ))}
               </tr>
@@ -677,7 +711,7 @@ function BalancesTab({
                     </td>
                     <td className={`${td} text-[12px]`}>
                       {(() => {
-                        if (isYear) return null;
+                        if (isYear || isOpen) return null;
                         const close = book.closes.find((c) => c.month === year && matchPartner(c.partner, partners)?.name === (matchPartner(b.name, partners)?.name ?? c.partner));
                         if (close)
                           return (
@@ -704,15 +738,29 @@ function BalancesTab({
                         );
                       })()}
                     </td>
-                    <td className={td}>
+                    <td className={`${td} whitespace-nowrap text-[12px]`}>
                       {current && b.balance !== 0 && (
                         <button
-                          className="text-[12px] font-semibold text-forest underline underline-offset-2"
+                          className="mr-3 font-semibold text-forest underline underline-offset-2"
                           onClick={() => onSettle({ partner: b.name, direction: b.balance > 0 ? "received" : "made", amount: Math.abs(b.balance), kind: "settlement" })}
                         >
                           Settle…
                         </button>
                       )}
+                      <span className="text-sage">Share: </span>
+                      <a
+                        className="font-semibold text-forest underline underline-offset-2"
+                        href={`/admin-print/statement?partner=${encodeURIComponent(b.name)}&period=${year}`}
+                        target="_blank"
+                        rel="noopener"
+                        title={`${b.name}'s statement for the ${periodName}, ready to save as PDF`}
+                      >
+                        PDF
+                      </a>
+                      {" · "}
+                      <button className="font-semibold text-forest underline underline-offset-2" onClick={() => downloadStatement(b, year, isOpen ? (b.agreed ? `since ${monthLabel(b.agreed.month)} (agreed)` : "whole account") : periodName)}>
+                        Excel
+                      </button>
                     </td>
                   </tr>
                   {open === b.name && (
@@ -765,7 +813,7 @@ function BalanceLines({ start, lines, span, upcoming, agreed }: { start: number;
         <tr>
           <td className={td} />
           <td className={td} />
-          <td className={`${td} text-sage`}>From last {span}{agreed ? ` (${agreed})` : ""}</td>
+          <td className={`${td} text-sage`}>{span === "agreed" ? (agreed ? "Last agreed balance" : "Start of the account") : `From last ${span}`}{agreed ? ` (${agreed})` : ""}</td>
           <td className={tdr} />
           <td className={tdr}>{say(start)}</td>
         </tr>
@@ -797,7 +845,7 @@ function BalanceLines({ start, lines, span, upcoming, agreed }: { start: number;
           <tr>
             <td className={td} />
             <td className={`${td} whitespace-normal text-[11.5px] text-sage`} colSpan={4}>
-              This {span}: {subtotals.map(([k, v]) => `${SECTION[k][0]} ${v > 0 ? "+" : "−"}${mx(Math.abs(v))}`).join(" · ")}
+              This {span === "agreed" ? "period" : span}: {subtotals.map(([k, v]) => `${SECTION[k][0]} ${v > 0 ? "+" : "−"}${mx(Math.abs(v))}`).join(" · ")}
             </td>
           </tr>
         )}
@@ -860,7 +908,35 @@ function OverviewTab({ rows, book, partners }: { rows: AcctRow[]; book: Book; pa
         <Stat label={`Cash flow ${year}`} value={mx(yearNet)} bad={yearNet < 0} hint="money in − money out" />
       </div>
 
-      <Box title="Balance with every partner" desc="Today's balance (only services that happened), what's booked and not done yet, and where each partner lands once those happen. Open “Who owes whom” for the full statement of one partner.">
+      <Box
+        title="Balance with every partner"
+        right={
+          <button
+            className={btnGhost}
+            onClick={() => {
+              const lines: unknown[][] = [
+                [`Amanah Vacations — where we stand on ${now} (MXN; + = they owe us, − = we owe them)`],
+                [],
+                ["PARTNERS"],
+                ["Partner", "Balance today", "Booked, not done yet", "After those", "Last agreed month"],
+                ...all.map((b) => [b.name, b.balance, sumL(b.upcoming), b.balance + sumL(b.upcoming), b.agreed?.month ?? ""]),
+                ["All partners", owedToUs - weOwe, all.reduce((s, b) => s + sumL(b.upcoming), 0), all.reduce((s, b) => s + b.balance + sumL(b.upcoming), 0)],
+                [],
+                ["CASH FLOW BY MONTH"],
+                ["Month", "Clients paid us", "Partners paid us", "We paid partners", "Bought ourselves", "Business expenses", "Net this month", "Running total"],
+                ...months.map((x) => [x.m, x.clients, x.partnersIn, -x.partnersOut, -x.bought, -x.expenses, x.net, x.running]),
+                [],
+                ["Cash flow so far", running],
+                ["Net with partners", owedToUs - weOwe],
+                ["Where we stand overall", running + owedToUs - weOwe],
+              ];
+              saveCsv(`Amanah where we stand ${now}.csv`, lines);
+            }}
+          >
+            Download (Excel)
+          </button>
+        }
+        desc="Today's balance (only services that happened), what's booked and not done yet, and where each partner lands once those happen. Open “Who owes whom” for the full statement of one partner.">
         <div className="overflow-x-auto">
           <table className="min-w-full border-collapse">
             <thead>

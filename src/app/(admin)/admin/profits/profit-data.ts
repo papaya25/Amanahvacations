@@ -289,9 +289,9 @@ export function buildSalesStats(orders: OrderRow[]): SalesStats {
         const key = it.meta?.tour_key || it.title;
         bump(tourMap, key, it.title, it.total, people);
         orderPeople = Math.max(orderPeople, people);
-      } else {
-        bump(addonMap, it.title, it.title, it.total, people);
       }
+      // Parks / activities / card fees are not add-ons: they're counted from the
+      // accounting book (Profits → Sales stats), not here.
 
       const travelRaw = it.meta?.date || it.meta?.checkin;
       if (travelRaw) {

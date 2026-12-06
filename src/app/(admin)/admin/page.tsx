@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHead } from "./AdminUI";
-import { getTransferJobsLedger } from "./profits/profit-data";
+import { cancunToday, salesSummary, type SaleCategory } from "@/lib/accounting";
+import { getAccounting } from "./accounting/data";
 import {
   extractBookingEvents,
   getTransferEvents,
@@ -9,7 +10,6 @@ import {
   getAllOrders,
   getCustomers,
   getVisitStats,
-  isSale,
 } from "./dashboard-data";
 
 export const dynamic = "force-dynamic";
@@ -52,29 +52,18 @@ export default async function AdminDashboard({
   searchParams: Promise<{ m?: string }>;
 }) {
   const { m } = await searchParams;
-  const [orders, customers, visits, transfers] = await Promise.all([
+  const [orders, customers, visits, acct] = await Promise.all([
     getAllOrders(),
     getCustomers(),
     getVisitStats(),
-    getTransferJobsLedger(),
+    getAccounting(),
   ]);
 
-  const sales = orders.filter(isSale);
-  // Website vs manual splits per item kind.
-  const split = {
-    package: { web: 0, man: 0 },
-    tour: { web: 0, man: 0 },
-  };
-  for (const o of sales) {
-    for (const it of o.items) {
-      if (it.kind !== "package" && it.kind !== "tour") continue;
-      split[it.kind][o.source === "manual" ? "man" : "web"] += 1;
-    }
-  }
-  const paid = orders.filter((o) => o.status.startsWith("Paid"));
-  const pending = orders.filter((o) => o.status.startsWith("Pending"));
-  const revenue = sales.reduce((s, o) => s + o.total, 0);
-  const avg = sales.length ? Math.round(revenue / sales.length) : 0;
+  // Counts come from the accounting book: website orders, orders you added,
+  // TutCasa transfers and the services recorded by hand — everything.
+  const sold = salesSummary(acct.rows, cancunToday());
+  const when = (c: SaleCategory) => `${sold[c].done} done · ${sold[c].upcoming} upcoming`;
+  const LISTS: [SaleCategory, string][] = [["Tour", "Tours"], ["Park", "Parks"], ["Package", "Packages"], ["Transfer", "Airport transfers"], ["Stay", "Stays"], ["Activity", "Activities"], ["Other", "Other services"]];
 
   // Calendar month (defaults to the current month; ?m=YYYY-MM to navigate).
   const now = new Date();
@@ -109,18 +98,41 @@ export default async function AdminDashboard({
       />
 
       {/* Stats */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        <StatCard label="Packages" value={String(split.package.web + split.package.man)} sub={`${split.package.web} website\n${split.package.man} manual`} />
-        <StatCard label="Tours" value={String(split.tour.web + split.tour.man)} sub={`${split.tour.web} website\n${split.tour.man} manual`} />
-        <StatCard label="Transfers" value={String(transfers.count)} sub={`${transfers.count - transfers.manual} TutCasa\n${transfers.manual} manual`} />
-        <StatCard label="Revenue" value={fmtMXN(revenue + transfers.revenue)} sub="all bookings, excl. cancelled" />
-        <StatCard label="Paid orders" value={String(paid.length)} sub={`${pending.length} pending`} />
-        <StatCard label="Customers" value={String(customers.length)} sub="registered accounts" />
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Tours" value={String(sold.Tour.bookings)} sub={when("Tour")} />
+        <StatCard label="Parks" value={String(sold.Park.bookings)} sub={when("Park")} />
+        <StatCard label="Packages" value={String(sold.Package.bookings)} sub={when("Package")} />
+        <StatCard label="Airport transfers" value={String(sold.Transfer.bookings)} sub={when("Transfer")} />
+        <StatCard label="Other services" value={String(sold.Other.bookings + sold.Activity.bookings + sold.Stay.bookings)} sub="private chef, events, stays…" />
+        <StatCard label="Revenue" value={fmtMXN(sold.revenue)} sub={`${sold.bookings} bookings, incl. ${sold.upcoming} upcoming`} />
+        <StatCard label="Customers" value={String(sold.customers)} sub={`clients & groups served\n${customers.length} with a website account`} />
         <StatCard
           label="Visitors today"
           value={String(visits.today)}
           sub={`${visits.last7} this week · ${visits.total} total`}
         />
+      </div>
+
+      {/* Which tours / parks / packages */}
+      <div className="mt-4 rounded-[16px] border border-sand bg-white px-5 py-4">
+        <div className="mb-3 text-[11px] font-semibold uppercase tracking-[1.5px] text-sage">What you sold — all bookings</div>
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+          {LISTS.filter(([c]) => sold[c].bookings > 0).map(([c, title]) => (
+            <div key={c}>
+              <div className="mb-1 font-serif text-[16px] font-semibold text-ink">{title}</div>
+              <ul className="space-y-0.5 text-[13px]">
+                {sold[c].items.map((i) => (
+                  <li key={i.name} className="flex justify-between gap-3">
+                    <span className="text-ink">{i.name}</span>
+                    <span className="whitespace-nowrap text-sage">
+                      <strong className="text-forest">{i.bookings}×</strong> · {i.people} {i.people === 1 ? "person" : "people"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Where visitors come from */}
