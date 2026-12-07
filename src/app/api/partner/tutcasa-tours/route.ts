@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mirrorTourBookingToOrder } from "@/lib/tutcasaTourOrders";
+import { mirrorTourBookingToOrder, tourOrderId } from "@/lib/tutcasaTourOrders";
+import { teamAlert } from "@/lib/email";
 
 /* Inbound from TutCasa: every TOUR booking made on their site lands here so
    the team sees it in the admin queue immediately (email + WhatsApp link
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
+  const { data: prev } = await supabase.from("tutcasa_tour_bookings").select("booking_id").eq("booking_id", bookingId).maybeSingle();
   const { error } = await supabase.from("tutcasa_tour_bookings").upsert(
     {
       booking_id: bookingId,
@@ -79,6 +81,18 @@ export async function POST(request: NextRequest) {
     notes: str(body.notes),
     status: str(body.status),
   }).catch((e) => console.error("tutcasa-tours mirror:", e instanceof Error ? e.message : e));
+
+  // Brand-new booking (not an update of one we already have) → tell the team.
+  if (!prev) {
+    await teamAlert(
+      `🌴 New tour from TutCasa — ${tourTitle}`,
+      `${tourTitle} [${str(body.ref) ?? bookingId.slice(0, 8).toUpperCase()}]\n` +
+        `Date: ${str(body.tourDate) ?? "—"} · Group: ${Number(body.groupSize) || "—"}\n` +
+        `Guest: ${str(body.guestName) ?? "—"}${str(body.guestPhone) ? ` · ${str(body.guestPhone)}` : ""}\n` +
+        `Total: ${str(body.totalLabel) ?? "—"}${str(body.notes) ? `\nNotes: ${str(body.notes)}` : ""}`,
+      { label: "Open the booking", url: `https://amanahvacations.com/admin/orders?open=${tourOrderId(bookingId)}` }
+    );
+  }
 
   return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
 }

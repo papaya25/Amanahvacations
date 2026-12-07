@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createFromOrder } from "../invoices/actions";
 import { PageHead } from "../AdminUI";
@@ -291,9 +291,13 @@ function ManualOrderForm({ catalogs, partners }: { catalogs: Catalogs; partners:
   );
 }
 
-export default function OrdersClient({ initial, tourOptions, packageOptions, parkOptions, partners }: { initial: AdminOrder[]; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; partners: PartnerOption[] }) {
+export default function OrdersClient({ initial, openId, tourOptions, packageOptions, parkOptions, partners }: { initial: AdminOrder[]; openId?: string; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; partners: PartnerOption[] }) {
   const [orders, setOrders] = useState(initial);
-  const [open, setOpen] = useState<string | null>(null);
+  // Arriving from the calendar or an email (?open=ID): that booking opens and scrolls into view.
+  const [open, setOpen] = useState<string | null>(openId ?? null);
+  useEffect(() => {
+    if (openId) document.getElementById(`order-${openId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [openId]);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions };
@@ -330,7 +334,7 @@ export default function OrdersClient({ initial, tourOptions, packageOptions, par
       ) : (
         <div className="space-y-3">
           {orders.map((o) => (
-            <div key={o.id} className="rounded-[18px] border border-sand bg-white">
+            <div key={o.id} id={`order-${o.id}`} className={`scroll-mt-20 rounded-[18px] border bg-white ${o.id === openId ? "border-forest ring-2 ring-forest/20" : "border-sand"}`}>
               <button
                 onClick={() => setOpen(open === o.id ? null : o.id)}
                 className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-left"

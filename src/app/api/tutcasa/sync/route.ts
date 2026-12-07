@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { sendTransferReminders, syncStayRequests } from "@/lib/tutcasaBooking";
+import { syncStayRequests } from "@/lib/tutcasaBooking";
+import { sendTomorrowDigest } from "@/lib/tomorrowDigest";
 
 /* Polls TutCasa for every pending owner-approval stay request and acts on
    decisions (approved → payment link email; declined → guest informed).
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     }
   }
   await syncStayRequests();
-  // Day-before airport-transfer reminder digest (reminder_sent-guarded).
-  await sendTransferReminders();
+  // Day-before "what we have tomorrow" email (transfers + tours/parks/packages), once a day.
+  await sendTomorrowDigest();
   return NextResponse.json({ ok: true });
 }

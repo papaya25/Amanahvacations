@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { teamAlert } from "@/lib/email";
 
 /* Inbound from TutCasa: every airport-transfer job (create AND update/resend)
    lands here — upsert by transferId, so a resend after "need details" replaces
@@ -81,6 +82,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { ok: false, error: "STORE_FAILED" },
       { status: 500, headers: { "cache-control": "no-store" } }
+    );
+  }
+
+  // Brand-new job (not a resend of one we already have) → tell the team.
+  if (!prev) {
+    const pax = Number(body.adults) || Number(body.passengers) || 0;
+    await teamAlert(
+      `🚐 New airport transfer from TutCasa — ${fullName}`,
+      `${body.kind === "dropoff" ? "Drop-off (to the airport)" : "Pickup (from the airport)"} [${ref}]\n` +
+        `Date: ${str(body.travelDate) ?? "—"} · Flight: ${str(body.flightNumber) ?? "—"}\n` +
+        `Passengers: ${pax || "—"}${Number(body.kids) ? ` (+${Number(body.kids)} kids)` : ""}${body.babySeat === true ? " · BABY SEAT" : ""}\n` +
+        `Place: ${str(body.home) ?? str(body.address) ?? "—"}\n\nIt is waiting for you to accept it.`,
+      { label: "Open the transfer", url: `https://amanahvacations.com/admin/tutcasa-transfers?open=${encodeURIComponent(transferId)}` }
     );
   }
 

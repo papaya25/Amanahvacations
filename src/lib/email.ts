@@ -25,6 +25,11 @@ export const NOTIFY_BOOKING = process.env.ADMIN_NOTIFY_BOOKING ?? "booking@amana
 export const NOTIFY_PAYMENT = process.env.ADMIN_NOTIFY_PAYMENT ?? "payments@amanahvacations.com";
 export const ADMIN_NOTIFY = process.env.ADMIN_NOTIFY_EMAIL ?? "info@amanahvacations.com";
 
+/* The team's own inboxes: new-booking alerts (website + TutCasa) and the
+   "what we have tomorrow" digest. Comma-separated override in TEAM_ALERT_EMAILS. */
+export const TEAM_ALERTS = (process.env.TEAM_ALERT_EMAILS ?? "maher@amanahvacations.com,moussa@amanahvacations.com")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+
 const LOGO_URL =
   "https://rokrdabaujexuzcaiaum.supabase.co/storage/v1/object/public/images/branding/logo.png";
 
@@ -80,7 +85,7 @@ export function renderBrandedEmail(opts: {
 }
 
 export async function sendEmail(opts: {
-  to: string;
+  to: string | string[];
   subject: string;
   text: string;
   html?: string;
@@ -98,7 +103,7 @@ export async function sendEmail(opts: {
       },
       body: JSON.stringify({
         from: opts.from ?? FROM_BOOKING,
-        to: [opts.to],
+        to: [...new Set([opts.to].flat())],
         subject: opts.subject,
         text: opts.text,
         ...(opts.html ? { html: opts.html } : {}),
@@ -157,4 +162,15 @@ export async function getEmailTemplate(key: keyof EmailsContent): Promise<EmailT
 /** Replace {{placeholders}} in a template string. */
 export function fillTemplate(text: string, vars: Record<string, string>): string {
   return text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
+}
+
+/** A short plain alert to the team (Maher + Moussa). Best-effort, never throws. */
+export async function teamAlert(subject: string, body: string, link?: { label: string; url: string }) {
+  await sendEmail({
+    to: TEAM_ALERTS,
+    subject,
+    text: link ? `${body}\n\n${link.label}: ${link.url}` : body,
+    html: renderBrandedEmail({ heading: subject, bodyText: body, ctaLabel: link?.label, ctaUrl: link?.url }),
+    from: FROM_BOOKING,
+  }).catch(() => {});
 }

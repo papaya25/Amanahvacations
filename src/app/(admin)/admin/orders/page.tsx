@@ -9,7 +9,8 @@ import { getPartners } from "@/lib/content/partners";
 // Always show the latest bookings.
 export const dynamic = "force-dynamic";
 
-export default async function OrdersAdminPage() {
+export default async function OrdersAdminPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+  const { open } = await searchParams;
   const [orders, tours, packages, partners] = await Promise.all([
     listOrders(),
     getSavedTours(),
@@ -25,6 +26,7 @@ export default async function OrdersAdminPage() {
   return (
     <OrdersClient
       initial={orders ?? []}
+      openId={open}
       tourOptions={tourOptions}
       packageOptions={packageOptions}
       parkOptions={parkOptions}

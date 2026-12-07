@@ -217,17 +217,15 @@ export default async function AdminDashboard({
                   {day}
                 </div>
                 {dayEvents.slice(0, 2).map((e, j) => (
-                  <Link
-                    key={`${e.orderId}-${j}`}
-                    href={e.href ?? "/admin/orders"}
-                    title={`${e.orderId} — ${e.label}`}
-                    className="mt-0.5 block truncate rounded bg-terracotta/15 px-1 py-0.5 text-[10px] font-medium leading-tight text-terracotta hover:bg-terracotta/25"
-                  >
-                    {e.label}
-                  </Link>
+                  <EventLink key={`${e.orderId}-${j}`} e={e} />
                 ))}
                 {dayEvents.length > 2 && (
-                  <div className="mt-0.5 text-[9.5px] text-sage">+{dayEvents.length - 2} more</div>
+                  <details className="mt-0.5">
+                    <summary className="cursor-pointer text-[9.5px] text-sage hover:text-ink">+{dayEvents.length - 2} more</summary>
+                    {dayEvents.slice(2).map((e, j) => (
+                      <EventLink key={`${e.orderId}-more-${j}`} e={e} />
+                    ))}
+                  </details>
                 )}
               </div>
             );
@@ -259,5 +257,17 @@ export default async function AdminDashboard({
         ))}
       </div>
     </>
+  );
+}
+
+function EventLink({ e }: { e: { orderId: string; label: string; href?: string } }) {
+  return (
+    <Link
+      href={e.href ?? "/admin/orders"}
+      title={`${e.orderId} — ${e.label}`}
+      className="mt-0.5 block truncate rounded bg-terracotta/15 px-1 py-0.5 text-[10px] font-medium leading-tight text-terracotta hover:bg-terracotta/25"
+    >
+      {e.label}
+    </Link>
   );
 }

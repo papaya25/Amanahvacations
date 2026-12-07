@@ -9,6 +9,7 @@ import {
   FROM_PAYMENT,
   NOTIFY_BOOKING,
   NOTIFY_PAYMENT,
+  TEAM_ALERTS,
   fillTemplate,
   getEmailTemplate,
   renderBrandedEmail,
@@ -107,7 +108,7 @@ export async function notifyNewOrder(o: OrderEmailInput): Promise<void> {
       </td></tr>
     </table>`;
   await sendEmail({
-    to: NOTIFY_BOOKING,
+    to: [NOTIFY_BOOKING, ...TEAM_ALERTS],
     from: FROM_BOOKING,
     subject: `🌴 New booking ${o.id} — ${fmtMXN(o.total)} (${o.status})`,
     text: lines.join("\n"),

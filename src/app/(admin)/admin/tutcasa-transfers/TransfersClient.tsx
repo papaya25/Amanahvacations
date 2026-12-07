@@ -4,7 +4,7 @@
    that's the pickup order), finished ones collapsed below. Every action
    reports to TutCasa first; the local card mirrors the outcome. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "../AdminUI";
 import {
@@ -165,7 +165,7 @@ const STATUS_LABEL: Record<string, string> = {
 const fmtDate = (v: string | null) =>
   v ? new Date(v + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "—";
 
-function JobCard({ job, partnerNames }: { job: TransferJob; partnerNames: string[] }) {
+function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNames: string[]; highlight?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -191,7 +191,7 @@ function JobCard({ job, partnerNames }: { job: TransferJob; partnerNames: string
   const isManual = job.transfer_id.startsWith("manual-");
 
   return (
-    <div className="rounded-xl border border-sand bg-cream/40 p-4">
+    <div id={`transfer-${job.transfer_id}`} className={`scroll-mt-20 rounded-xl border bg-cream/40 p-4 ${highlight ? "border-forest ring-2 ring-forest/20" : "border-sand"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="font-serif text-[19px] font-semibold text-ink">{job.full_name}</span>
@@ -212,7 +212,16 @@ function JobCard({ job, partnerNames }: { job: TransferJob; partnerNames: string
             {STATUS_LABEL[job.status] ?? job.status}
           </span>
         </div>
-        <div className="text-[13px] font-semibold text-ink">{fmtDate(job.travel_date)}</div>
+        <div className="flex items-center gap-3">
+          <a
+            href={`/admin-print/transfers?id=${encodeURIComponent(job.transfer_id)}`}
+            target="_blank"
+            className="rounded-full border border-sand bg-white px-3 py-1 text-[11.5px] font-semibold text-forest hover:border-forest"
+          >
+            PDF for the driver
+          </a>
+          <div className="text-[13px] font-semibold text-ink">{fmtDate(job.travel_date)}</div>
+        </div>
       </div>
 
       <div className="mt-3 grid gap-x-6 gap-y-1.5 text-[13px] text-ink/85 sm:grid-cols-2 lg:grid-cols-3">
@@ -423,11 +432,17 @@ const TABS = [
   { id: "completed", label: "Completed", statuses: ["done", "closed"], empty: "No completed transfers yet." },
 ] as const;
 
-export default function TransfersClient({ initialJobs, partnerNames }: { initialJobs: TransferJob[]; partnerNames: string[] }) {
-  // Land on whichever tab needs attention first.
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>(() =>
-    initialJobs.some((j) => j.status === "requested" || j.status === "need_details") ? "requested" : "upcoming"
-  );
+export default function TransfersClient({ initialJobs, partnerNames, openId }: { initialJobs: TransferJob[]; partnerNames: string[]; openId?: string }) {
+  // Arriving from the calendar or an email (?open=ID): that transfer's tab, scrolled to it.
+  // Otherwise land on whichever tab needs attention first.
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>(() => {
+    const target = openId && initialJobs.find((j) => j.transfer_id === openId);
+    if (target) return TABS.find((t) => (t.statuses as readonly string[]).includes(target.status))?.id ?? "upcoming";
+    return initialJobs.some((j) => j.status === "requested" || j.status === "need_details") ? "requested" : "upcoming";
+  });
+  useEffect(() => {
+    if (openId) document.getElementById(`transfer-${openId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [openId]);
   const current = TABS.find((t) => t.id === tab)!;
   const jobs = initialJobs.filter((j) => (current.statuses as readonly string[]).includes(j.status));
   // Completed: most recent ride first; the other tabs keep soonest-first.
@@ -452,13 +467,26 @@ export default function TransfersClient({ initialJobs, partnerNames }: { initial
           );
         })}
       </div>
+      {tab === "upcoming" && jobs.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px]">
+          <span className="text-sage">PDF list to send:</span>
+          <a href="/admin-print/transfers" target="_blank" className="rounded-full border border-sand bg-white px-3 py-1 font-semibold text-forest hover:border-forest">
+            All upcoming ({jobs.length})
+          </a>
+          {[...new Set(jobs.map((j) => j.provider).filter((p): p is string => Boolean(p)))].map((p) => (
+            <a key={p} href={`/admin-print/transfers?provider=${encodeURIComponent(p)}`} target="_blank" className="rounded-full border border-sand bg-white px-3 py-1 font-semibold text-forest hover:border-forest">
+              {p} ({jobs.filter((j) => j.provider === p).length})
+            </a>
+          ))}
+        </div>
+      )}
       <Card>
         {jobs.length === 0 ? (
           <p className="text-[13.5px] italic text-sage">{current.empty}</p>
         ) : (
           <div className={`space-y-3${tab === "completed" ? " opacity-80" : ""}`}>
             {jobs.map((j) => (
-              <JobCard key={j.transfer_id} job={j} partnerNames={partnerNames} />
+              <JobCard key={j.transfer_id} job={j} partnerNames={partnerNames} highlight={j.transfer_id === openId} />
             ))}
           </div>
         )}

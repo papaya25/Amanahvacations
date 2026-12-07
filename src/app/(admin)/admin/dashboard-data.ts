@@ -68,7 +68,7 @@ export async function getCustomers(): Promise<CustomerRow[]> {
 }
 
 /** Calendar events parsed from order items: tour dates and package check-ins. */
-// date = YYYY-MM-DD; href = where clicking the event goes (default /admin/orders)
+// date = YYYY-MM-DD; href = opens that exact booking
 export type BookingEvent = { date: string; orderId: string; label: string; href?: string };
 
 /** Confirmed airport transfers (TutCasa + manual) as calendar events. */
@@ -76,14 +76,14 @@ export async function getTransferEvents(): Promise<BookingEvent[]> {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("tutcasa_transfers")
-    .select("ref, full_name, travel_date, kind")
+    .select("transfer_id, ref, full_name, travel_date, kind")
     .eq("status", "confirmed")
     .not("travel_date", "is", null);
   return (data ?? []).map((t) => ({
     date: t.travel_date as string,
     orderId: t.ref as string,
     label: `${t.kind === "dropoff" ? "🛫" : "🛬"} Transfer — ${t.full_name}`,
-    href: "/admin/tutcasa-transfers",
+    href: `/admin/tutcasa-transfers?open=${encodeURIComponent(t.transfer_id as string)}`,
   }));
 }
 
@@ -99,8 +99,9 @@ export function extractBookingEvents(orders: OrderRow[]): BookingEvent[] {
   for (const o of orders) {
     if (o.status === "Cancelled") continue;
     for (const it of o.items) {
+      if (it.title.startsWith("Card payment fee")) continue; // a charge, not a service on that day
       const key = toKey(it.meta?.date) ?? toKey(it.meta?.checkin);
-      if (key) events.push({ date: key, orderId: o.id, label: it.title });
+      if (key) events.push({ date: key, orderId: o.id, label: it.title, href: `/admin/orders?open=${encodeURIComponent(o.id)}` });
     }
   }
   return events;
