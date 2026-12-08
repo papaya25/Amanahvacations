@@ -207,6 +207,14 @@ function OrderForm({
               <input type="number" min={0} className={inputCls} value={f.totalMXN === 0 ? "" : f.totalMXN} onChange={(e) => set("totalMXN", Number(e.target.value) || 0)} placeholder="MXN" />
             )}
           </div>
+          {custom && (
+            <div>
+              <span className={labelCls}>Our total cost</span>
+              <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] font-semibold text-ink">
+                ${f.activities.reduce((t, a) => t + (a.cost || 0), 0).toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the costs</span>
+              </div>
+            </div>
+          )}
           <div>
             <span className={labelCls}>Payment method</span>
             <select className={inputCls} value={f.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)}>

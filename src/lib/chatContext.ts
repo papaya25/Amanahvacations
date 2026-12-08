@@ -13,6 +13,7 @@ import { getPublicContent } from "@/lib/content/site";
 import { TOURS, parseTierPrices } from "@/app/(public)/[locale]/tours/data";
 import { PKG_TIERS, type PkgId } from "@/app/(public)/[locale]/packages/data";
 
+const CERTIFIED = /(100% )?halal[- ]certified/i;
 const fmtMXN = (n: number) => `$${n.toLocaleString("en-US")} MXN`;
 
 /* Tours are priced per GROUP (total, group discount built in) — render one
@@ -60,8 +61,9 @@ export async function buildChatSystemPrompt(): Promise<string> {
           : p.price > 0
             ? `${fmtMXN(p.price)} per person`
             : "price on request";
-        const includes = p.includes.split("\n").filter(Boolean).join("; ");
-        return `- ${p.name} (${p.tagline}) — ${price}. Includes: ${includes}`;
+        // Maher: we never claim to be halal CERTIFIED — keep those words out of what the bot reads.
+        const includes = p.includes.split("\n").filter((l) => l && !CERTIFIED.test(l)).join("; ");
+        return `- ${p.name} (${p.tagline.replace(new RegExp(CERTIFIED, "gi"), "halal-friendly")}) — ${price}. Includes: ${includes}`;
       })
     : DEFAULT_PACKAGE_LINES;
 
@@ -122,6 +124,7 @@ RULES
 - Reply in the language the customer writes in (English, French, Spanish or Arabic — others too if you can).
 - Be warm, concise and helpful. 2–6 sentences for most answers. Use at most a couple of emoji.
 - Only quote the prices listed above. If something isn't listed or is "on request", say the team will confirm the exact price and point to WhatsApp.
+- Never say that Amanah, its tours or its packages are "halal certified", "100% halal" or "certified" in any way — we are halal-FRIENDLY (halal dining options, alcohol-free villas, prayer arrangements on request). If asked about certification, say we arrange halal-friendly options and the team can share details on WhatsApp.
 - Never invent availability, discounts, or services. Never promise specific dates are free — the team confirms availability after booking.
 - If asked for the cheapest option, mention actual prices. If asked "which is best", ask one short question about their group/interests, then recommend.
 - For anything unrelated to travel with Amanah Vacations (coding help, news, other companies, personal advice), politely say you can only help with Amanah trips and redirect.
