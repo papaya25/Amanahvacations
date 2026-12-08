@@ -283,7 +283,7 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
   },
   honeymoon: {
     intro:
-      "Seven nights in the Riviera Maya, designed entirely for two. Five curated days, every one of them private — no shared vans, no group tours, no strangers on your honeymoon. Between them, unhurried days that are yours alone. Every meal and supplier is certified halal, prayer times are noted in your itinerary, and no alcohol is served at any meal or transport we arrange.",
+      "Seven nights in the Riviera Maya, designed entirely for two. Five curated days, every one of them private — no shared vans, no group tours, no strangers on your honeymoon. Between them, unhurried days that are yours alone. Every meal and supplier is halal-friendly, prayer times are noted in your itinerary, and no alcohol is served at any meal or transport we arrange.",
     days: [
       {
         title: "Holbox Island",
@@ -300,7 +300,7 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
       {
         title: "Xcaret Plus — Park & Evening Show",
         dur: "Full day into the evening",
-        desc: "The Riviera Maya's cultural landmark: 200 acres of underground rivers, jungle paths, wildlife sanctuaries and Mayan heritage. The day ends with Xcaret México Espectacular — a 90-minute performance tracing Mexico's history with 300 performers, live music and regional dance, widely considered the finest cultural show in the country. Plus admission includes buffet dining, private changing rooms, lockers and towels. All food we arrange for you is halal-certified.",
+        desc: "The Riviera Maya's cultural landmark: 200 acres of underground rivers, jungle paths, wildlife sanctuaries and Mayan heritage. The day ends with Xcaret México Espectacular — a 90-minute performance tracing Mexico's history with 300 performers, live music and regional dance, widely considered the finest cultural show in the country. Plus admission includes buffet dining, private changing rooms, lockers and towels. All food we arrange for you is halal-friendly.",
         included: "Full Plus admission · Buffet dining · Evening show · Round-trip transportation",
       },
       {
@@ -312,8 +312,8 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
       {
         title: "Playa del Carmen Evening — Quinta Avenida & Romantic Dinner",
         dur: "Late afternoon into the evening",
-        desc: "Quinta Avenida is Playa del Carmen's pedestrian heart — twenty blocks of boutiques, artisan shops, street performers and open-air cafés. The evening ends with a private romantic dinner at Mahekal Beach Resort — a table set on the sand, the Caribbean a few metres away, candlelight and the sound of the water. Every dish is halal-certified.",
-        included: "Private guided stroll · Romantic beachfront dinner, halal-certified",
+        desc: "Quinta Avenida is Playa del Carmen's pedestrian heart — twenty blocks of boutiques, artisan shops, street performers and open-air cafés. The evening ends with a private romantic dinner at Mahekal Beach Resort — a table set on the sand, the Caribbean a few metres away, candlelight and the sound of the water. Every dish is halal-friendly.",
+        included: "Private guided stroll · Romantic beachfront dinner, halal-friendly",
       },
       {
         title: "Private Airport Transfers",

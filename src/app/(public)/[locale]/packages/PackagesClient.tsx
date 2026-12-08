@@ -101,7 +101,7 @@ const DEFAULT_PKG_META: Record<PkgId, PkgMeta> = {
   },
   honeymoon: {
     name: "Honeymoon Escape",
-    tagline: "For two — private, halal-certified, unforgettable",
+    tagline: "For two — private, halal-friendly, unforgettable",
     badge: "Couples",
     icon: "💞",
     photo: "/images/pkg/honeymoon.jpg",
@@ -112,7 +112,7 @@ const DEFAULT_PKG_META: Record<PkgId, PkgMeta> = {
       "Xcaret Plus — full park access, buffet & the evening show",
       "Jungle Adventure — ATV, ziplines & two cenotes",
       "Playa del Carmen evening — Quinta Avenida & romantic dinner",
-      "100% halal certified — every meal & supplier verified",
+      "Halal-friendly — every meal & supplier verified",
       "24/7 WhatsApp concierge",
     ],
   },
