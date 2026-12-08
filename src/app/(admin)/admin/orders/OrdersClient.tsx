@@ -31,8 +31,10 @@ const STATUS_STYLES: Record<string, string> = {
 type CatalogOption = { id: string; name: string };
 type PartnerOption = { name: string; affiliate: boolean; provider: boolean };
 type Catalogs = { tour: CatalogOption[]; package: CatalogOption[]; park: CatalogOption[] };
-type Kind = "tour" | "package" | "park";
-const KIND_LABEL: Record<Kind, string> = { tour: "tour", package: "package", park: "park" };
+type Kind = "tour" | "package" | "park" | "custom";
+const KIND_LABEL: Record<Kind, string> = { tour: "tour", package: "package", park: "park", custom: "package" };
+type Activity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
+const BLANK_ACTIVITY: Activity = { name: "", date: "", price: 0, cost: 0, performedBy: "", note: "" };
 // "Card" = the provider's own card terminal (the 5% goes to their processor);
 // cards WE charge always go through Stripe or PayPal.
 const METHOD_LABEL: Record<string, string> = { Card: "Card (provider's terminal)" };
@@ -52,13 +54,13 @@ type Fields = {
   kind: Kind; catalogId: string; title: string; customerName: string; customerPhone: string; customerEmail: string;
   people: number; date: string; totalMXN: number; paymentMethod: string; cardSurcharge: boolean; stripeFee: number; stripeRef: string;
   source: string; extraActivity: string; extraActivityPrice: number; customization: string; costMXN: number;
-  performedBy: string; notes: string; parts: CostPart[];
+  performedBy: string; notes: string; parts: CostPart[]; activities: Activity[];
 };
 
 const BLANK: Fields = {
   kind: "tour", catalogId: "", title: "", customerName: "", customerPhone: "", customerEmail: "", people: 2, date: "",
   totalMXN: 0, paymentMethod: "Cash", cardSurcharge: true, stripeFee: 0, stripeRef: "", source: "WhatsApp / direct",
-  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [],
+  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [],
 };
 
 /** "2026-10-29" or "August 26, 2026" → YYYY-MM-DD for the date input. */
@@ -76,12 +78,19 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
   const extra = items.find((i) => i.id === "m2");
   const main = items.find((i) => i !== fee && i !== extra) ?? items[0];
   const m = (main?.meta ?? {}) as Record<string, string>;
-  const kind: Kind = m.pkgId && m.pkgId !== "tour" ? "package" : m.activity_id ? "park" : "tour";
+  const kind: Kind = m.pkgId === "custom" ? "custom" : m.pkgId && m.pkgId !== "tour" ? "package" : m.activity_id ? "park" : "tour";
+  const activities: Activity[] =
+    kind === "custom"
+      ? items.filter((i) => i !== fee).map((i) => ({
+          name: i.title, date: isoDate(i.meta?.date), price: i.total, cost: Number(i.meta?.manual_cost) || 0,
+          performedBy: i.meta?.performed_by ?? "", note: i.meta?.note ?? "",
+        }))
+      : [];
   const referrerName = partners.find((p) => p.name.toLowerCase() === (o.referrer ?? "").toLowerCase())?.name ?? (o.referrer === "tutcasa" ? "TutCasa" : "");
   return {
     kind,
     catalogId: m.tour_key || m.pkgId || m.activity_id || "",
-    title: main?.title ?? "",
+    title: kind === "custom" ? m.custom_pkg ?? "" : main?.title ?? "",
     customerName: o.customer_name,
     customerPhone: o.customer_whatsapp ?? "",
     customerEmail: o.customer_email ?? "",
@@ -99,7 +108,8 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
     costMXN: Number(m.manual_cost ?? o.acct?.cost) || 0,
     performedBy: m.performed_by ?? o.acct?.provider ?? "",
     notes: o.notes ?? "",
-    parts: o.acct?.parts ?? [],
+    parts: kind === "custom" ? [] : o.acct?.parts ?? [],
+    activities,
   };
 }
 
@@ -118,10 +128,15 @@ function OrderForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [f, setF] = useState(initial);
-  const options = catalogs[f.kind];
+  const custom = f.kind === "custom";
+  const options: CatalogOption[] = f.kind === "custom" ? [] : catalogs[f.kind];
+  // Customized package: the price is the sum of its activities.
+  const price = custom ? f.activities.reduce((t, a) => t + (a.price || 0), 0) : f.totalMXN;
   const isCard = f.paymentMethod === "Card" || f.paymentMethod === "Stripe";
-  const surcharge = isCard && f.cardSurcharge ? Math.round(f.totalMXN * 0.05) : 0;
-  const feeEstimate = estimateFee("Stripe", f.totalMXN + surcharge);
+  const surcharge = isCard && f.cardSurcharge ? Math.round(price * 0.05) : 0;
+  const feeEstimate = estimateFee("Stripe", price + surcharge);
+  const setAct = (i: number, k: keyof Activity, v: string | number) =>
+    setF((x) => ({ ...x, activities: x.activities.map((a, j) => (j === i ? { ...a, [k]: v } : a)) }));
   const set = (k: keyof Fields, v: string | number | boolean) => setF((p) => ({ ...p, [k]: v }));
   const inputCls = "w-full rounded-xl border-[1.5px] border-sand bg-white px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-forest";
   const labelCls = "mb-1 block text-[11px] font-semibold uppercase tracking-[1.2px] text-forest";
@@ -133,7 +148,11 @@ function OrderForm({
     setBusy(true);
     setError("");
     const title = options.find((o) => o.id === f.catalogId)?.name ?? f.title;
-    const res = await onSubmit({ ...f, title, stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : 0 });
+    const dates = f.activities.map((a) => a.date).filter(Boolean).sort();
+    const res = await onSubmit({
+      ...f, title, stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : 0,
+      ...(custom ? { totalMXN: price, date: dates[0] ?? "" } : {}),
+    });
     setBusy(false);
     if (!res.ok) setError(res.error ?? "Something went wrong.");
   };
@@ -144,12 +163,23 @@ function OrderForm({
         <>
           <div>
             <span className={labelCls}>Type</span>
-            <select className={inputCls} value={f.kind} onChange={(e) => setF((p) => ({ ...p, kind: e.target.value as Kind, catalogId: "" }))}>
+            <select
+              className={inputCls}
+              value={f.kind}
+              onChange={(e) => {
+                const kind = e.target.value as Kind;
+                setF((p) => ({ ...p, kind, catalogId: "", activities: kind === "custom" && !p.activities.length ? [{ ...BLANK_ACTIVITY }] : p.activities }));
+              }}
+            >
               <option value="tour">Tour</option>
               <option value="package">Package</option>
               <option value="park">Park</option>
+              <option value="custom">Customized package</option>
             </select>
           </div>
+          {custom ? (
+            <div><span className={labelCls}>Package name</span><input className={inputCls} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Customized package" /></div>
+          ) : (
           <div>
             <span className={labelCls}>Which {KIND_LABEL[f.kind]}</span>
             <select className={inputCls} value={f.catalogId} onChange={(e) => set("catalogId", e.target.value)}>
@@ -159,6 +189,7 @@ function OrderForm({
               ))}
             </select>
           </div>
+          )}
         </>
       )}
       <div><span className={labelCls}>Customer name *</span><input className={inputCls} value={f.customerName} onChange={(e) => set("customerName", e.target.value)} /></div>
@@ -166,9 +197,16 @@ function OrderForm({
       <div><span className={labelCls}>Customer email</span><input type="email" className={inputCls} value={f.customerEmail} onChange={(e) => set("customerEmail", e.target.value)} /></div>
       {!limited && (
         <>
-          <div><span className={labelCls}>{f.kind === "package" ? "Check-in *" : `${f.kind === "park" ? "Park" : "Tour"} date *`}</span><input type="date" className={inputCls} value={f.date} onChange={(e) => set("date", e.target.value)} /></div>
+          {!custom && <div><span className={labelCls}>{f.kind === "package" ? "Check-in *" : `${f.kind === "park" ? "Park" : "Tour"} date *`}</span><input type="date" className={inputCls} value={f.date} onChange={(e) => set("date", e.target.value)} /></div>}
           <div><span className={labelCls}>People</span><input type="number" min={1} className={inputCls} value={f.people === 0 ? "" : f.people} onChange={(e) => set("people", Number(e.target.value) || 1)} /></div>
-          <div><span className={labelCls}>Price (before card fee)</span><input type="number" min={0} className={inputCls} value={f.totalMXN === 0 ? "" : f.totalMXN} onChange={(e) => set("totalMXN", Number(e.target.value) || 0)} placeholder="MXN" /></div>
+          <div>
+            <span className={labelCls}>Price (before card fee)</span>
+            {custom ? (
+              <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] font-semibold text-ink">${price.toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the activities</span></div>
+            ) : (
+              <input type="number" min={0} className={inputCls} value={f.totalMXN === 0 ? "" : f.totalMXN} onChange={(e) => set("totalMXN", Number(e.target.value) || 0)} placeholder="MXN" />
+            )}
+          </div>
           <div>
             <span className={labelCls}>Payment method</span>
             <select className={inputCls} value={f.paymentMethod} onChange={(e) => set("paymentMethod", e.target.value)}>
@@ -182,7 +220,7 @@ function OrderForm({
                 Client pays +5% card fee
               </label>
               <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] text-ink">
-                {surcharge ? <>+${surcharge.toLocaleString("en-US")} → client pays <strong>${(f.totalMXN + surcharge).toLocaleString("en-US")}</strong></> : "No surcharge"}
+                {surcharge ? <>+${surcharge.toLocaleString("en-US")} → client pays <strong>${(price + surcharge).toLocaleString("en-US")}</strong></> : "No surcharge"}
               </div>
               {f.paymentMethod === "Card" && surcharge > 0 && <p className="mt-1 text-[11px] text-sage">The 5% goes to the provider&apos;s card processor, not to you.</p>}
             </div>
@@ -208,16 +246,45 @@ function OrderForm({
           {sources.map((s) => (<option key={s} value={s}>{partners.some((p) => p.affiliate && p.name === s) ? `${s} (affiliate — commission)` : s}</option>))}
         </select>
       </div>
-      {!limited && (
+      {!limited && custom && (
+        <div className="sm:col-span-2 lg:col-span-4 rounded-xl border border-sand bg-cream/50 p-3">
+          <span className={labelCls}>Activities in this package</span>
+          <p className="mb-2 text-[12px] text-sage">One line per activity. Each one shows on the calendar on its own date, and its cost counts as owed to whoever performed it.</p>
+          <div className="mb-1 hidden gap-2 text-[10.5px] font-semibold uppercase tracking-[1px] text-sage lg:grid lg:grid-cols-[minmax(0,1.4fr)_140px_110px_110px_150px_minmax(0,1fr)_60px]">
+            <span>Activity</span><span>Date</span><span>Price</span><span>Our cost</span><span>Performed by</span><span>Note</span><span />
+          </div>
+          {f.activities.map((a, i) => (
+            <div key={i} className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_140px_110px_110px_150px_minmax(0,1fr)_60px]">
+              <input aria-label="Activity" className={inputCls} value={a.name} onChange={(e) => setAct(i, "name", e.target.value)} placeholder="e.g. Parasailing" />
+              <input aria-label="Date" type="date" className={inputCls} value={a.date} onChange={(e) => setAct(i, "date", e.target.value)} />
+              <input aria-label="Price (MXN)" type="number" min={0} className={inputCls} value={a.price || ""} onChange={(e) => setAct(i, "price", Number(e.target.value) || 0)} placeholder="Price" />
+              <input aria-label="Our cost (MXN)" type="number" min={0} className={inputCls} value={a.cost || ""} onChange={(e) => setAct(i, "cost", Number(e.target.value) || 0)} placeholder="Cost" />
+              <input aria-label="Performed by" list="order-providers" className={inputCls} value={a.performedBy} onChange={(e) => setAct(i, "performedBy", e.target.value)} placeholder="Provider" />
+              <input aria-label="Note" className={inputCls} value={a.note} onChange={(e) => setAct(i, "note", e.target.value)} placeholder="Note (optional)" />
+              <button type="button" disabled={f.activities.length === 1} className="text-[12px] text-sage hover:text-terracotta disabled:opacity-30" onClick={() => setF((x) => ({ ...x, activities: x.activities.filter((_, j) => j !== i) }))}>Remove</button>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
+            <button type="button" className="font-semibold text-forest hover:underline" onClick={() => setF((x) => ({ ...x, activities: [...x.activities, { ...BLANK_ACTIVITY }] }))}>+ Add an activity</button>
+            <span className="text-sage">
+              Price ${price.toLocaleString("en-US")} · our cost ${f.activities.reduce((t, a) => t + (a.cost || 0), 0).toLocaleString("en-US")}
+              {surcharge > 0 && <> · client pays ${(price + surcharge).toLocaleString("en-US")} with the 5% card fee</>}
+            </span>
+          </div>
+        </div>
+      )}
+      {!limited && !custom && (
         <>
           <div className="sm:col-span-2"><span className={labelCls}>Extra activity added</span><input className={inputCls} value={f.extraActivity} onChange={(e) => set("extraActivity", e.target.value)} placeholder="e.g. Cenote Azul (optional)" /></div>
           <div><span className={labelCls}>Extra activity price</span><input type="number" min={0} className={inputCls} value={f.extraActivityPrice === 0 ? "" : f.extraActivityPrice} onChange={(e) => set("extraActivityPrice", Number(e.target.value) || 0)} placeholder="MXN — part of the price" /></div>
         </>
       )}
-      <div><span className={labelCls}>Our cost (whole booking)</span><input type="number" min={0} className={inputCls} value={f.costMXN === 0 ? "" : f.costMXN} onChange={(e) => set("costMXN", Number(e.target.value) || 0)} placeholder="MXN — for Profits" /></div>
-      {!limited && (
+      {!custom && <div><span className={labelCls}>Our cost (whole booking)</span><input type="number" min={0} className={inputCls} value={f.costMXN === 0 ? "" : f.costMXN} onChange={(e) => set("costMXN", Number(e.target.value) || 0)} placeholder="MXN — for Profits" /></div>}
+      {!limited && !custom && (
         <div className="sm:col-span-2"><span className={labelCls}>Customized activity (under this {KIND_LABEL[f.kind]})</span><input className={inputCls} value={f.customization} onChange={(e) => set("customization", e.target.value)} placeholder="e.g. Skip Valladolid, add private lunch (optional)" /></div>
       )}
+      {custom && <datalist id="order-providers">{partners.filter((p) => p.provider).map((p) => <option key={p.name} value={p.name} />)}</datalist>}
+      {!custom && <>
       <div>
         <span className={labelCls}>Performed by</span>
         <input list="order-providers" className={inputCls} value={f.performedBy} onChange={(e) => set("performedBy", e.target.value)} placeholder="Guide / provider" />
@@ -248,11 +315,17 @@ function OrderForm({
           )}
         </div>
       </div>
+      </>}
       <div className="sm:col-span-2"><span className={labelCls}>Notes</span><input className={inputCls} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></div>
       <div className="flex items-end">
         <button
           onClick={submit}
-          disabled={busy || !f.customerName.trim() || (!limited && ((!f.catalogId && !f.title) || !f.date || !(f.totalMXN > 0)))}
+          disabled={
+            busy || !f.customerName.trim() ||
+            (!limited && (custom
+              ? !(price > 0) || f.activities.some((a) => (a.name || a.price || a.cost) && (!a.name.trim() || !a.date))
+              : (!f.catalogId && !f.title) || !f.date || !(f.totalMXN > 0)))
+          }
           className="h-[42px] w-full rounded-full bg-forest px-5 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
         >
           {busy ? "Saving…" : submitLabel}

@@ -44,8 +44,12 @@ export async function updateOrderStatus(
 
 const CARD_FEE_PCT = 5;
 
+/** One activity inside a customized package (its own date, price, cost, provider). */
+export type CustomActivity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
+
 export type OrderInput = {
-  kind: "package" | "tour" | "park";
+  kind: "package" | "tour" | "park" | "custom";
+  activities?: CustomActivity[]; // kind "custom": the package's activities
   catalogId: string; // package id, tour key or park id
   title: string; // display name from the picker (server stores what admin saw)
   customerName: string;
@@ -76,6 +80,7 @@ const cleanParts = (parts: CostPart[] | undefined) =>
 type Built = { items: Record<string, unknown>[]; total: number; referrer: string | null; acct: Record<string, unknown> };
 
 async function buildManualOrder(input: OrderInput, keepMeta: Record<string, string> = {}): Promise<{ error: string } | Built> {
+  if (input.kind === "custom") return buildCustomPackage(input, keepMeta);
   if (!input.customerName?.trim() || !input.date || !input.title?.trim()) {
     return { error: "Customer name, item and date are required." };
   }
@@ -134,6 +139,13 @@ async function buildManualOrder(input: OrderInput, keepMeta: Record<string, stri
     });
   }
 
+  return finishOrder(input, items, total, people, input.date, cleanParts(input.parts));
+}
+
+/** Card fee line + accounting info, shared by every manual booking. */
+async function finishOrder(
+  input: OrderInput, items: Record<string, unknown>[], total: number, people: number, date: string, parts: CostPart[]
+): Promise<Built> {
   /* Card fee: 5% on top, paid by the client.
      - "Card" = the provider's own terminal → the 5% goes to the provider's
        card processor, not to us (its cost equals the fee, so it nets to zero).
@@ -150,7 +162,7 @@ async function buildManualOrder(input: OrderInput, keepMeta: Record<string, stri
       details: [`${CARD_FEE_PCT}% of $${total.toLocaleString("en-US")} MXN`],
       total: cardFee,
       people,
-      meta: { date: input.date, currency: "MXN", manual_cost: viaProvider ? String(cardFee) : "0" },
+      meta: { date, currency: "MXN", manual_cost: viaProvider ? String(cardFee) : "0" },
     });
   }
 
@@ -161,9 +173,56 @@ async function buildManualOrder(input: OrderInput, keepMeta: Record<string, stri
   if (input.paymentMethod === "Stripe" && (input.stripeFee ?? 0) > 0) acct.fee = Math.round(input.stripeFee!);
   const ref = input.paymentMethod === "Stripe" ? parseStripeRef(input.stripeRef) : "";
   if (ref) acct.stripeRef = ref;
-  const parts = cleanParts(input.parts);
   if (parts.length) acct.parts = parts;
   return { items, total: total + cardFee, referrer: affiliate?.affiliate ? affiliate.id : null, acct };
+}
+
+/* A customized package: one line per activity, each on its own date (so the
+   calendar shows what happens each day) with its own price, cost and provider.
+   The price is the sum of the lines; each provider's cost becomes their part
+   of the supplier split, so Accounting knows who is owed what. */
+async function buildCustomPackage(input: OrderInput, keepMeta: Record<string, string>): Promise<{ error: string } | Built> {
+  if (!input.customerName?.trim()) return { error: "Customer name is required." };
+  const acts = (input.activities ?? [])
+    .map((a) => ({
+      name: a.name.trim(), date: a.date, price: Math.max(0, Math.round(Number(a.price) || 0)),
+      cost: Math.max(0, Math.round(Number(a.cost) || 0)), performedBy: a.performedBy.trim(), note: a.note.trim(),
+    }))
+    .filter((a) => a.name || a.date || a.price || a.cost);
+  if (!acts.length) return { error: "Add at least one activity." };
+  if (acts.some((a) => !a.name || !a.date)) return { error: "Each activity needs a name and a date." };
+  const total = acts.reduce((t, a) => t + a.price, 0);
+  if (!(total > 0)) return { error: "Enter the activity prices." };
+  acts.sort((x, y) => x.date.localeCompare(y.date)); // first date = the booking's date
+  const people = Math.max(1, input.people || 1);
+  const pkgName = input.title?.trim() || "Customized package";
+  const items: Record<string, unknown>[] = acts.map((a, i) => ({
+    id: `c${i + 1}`,
+    kind: "package",
+    title: a.name,
+    subtitle: pkgName,
+    details: [
+      a.date,
+      `${people} ${people === 1 ? "person" : "people"}`,
+      ...(a.performedBy ? [`Performed by: ${a.performedBy}`] : []),
+      ...(a.note ? [a.note] : []),
+      `Our cost: $${a.cost.toLocaleString("en-US")} MXN`,
+    ],
+    total: a.price,
+    people,
+    meta: {
+      ...(i === 0 ? keepMeta : {}),
+      pkgId: "custom",
+      custom_pkg: pkgName,
+      date: a.date,
+      currency: "MXN",
+      manual_cost: String(a.cost),
+      ...(a.performedBy ? { performed_by: a.performedBy } : {}),
+      ...(a.note ? { note: a.note } : {}),
+    },
+  }));
+  const parts = acts.filter((a) => a.performedBy && a.cost > 0).map((a) => ({ partner: a.performedBy, what: a.name, cost: a.cost }));
+  return finishOrder(input, items, total, people, acts[0].date, parts);
 }
 
 export async function createManualOrder(input: OrderInput): Promise<{ ok: boolean; error?: string }> {

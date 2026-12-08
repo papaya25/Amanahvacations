@@ -290,7 +290,10 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
         date,
         people,
         service: serviceOf(rest),
-        description: rest.filter((it) => !isFeeLine(it)).map((it) => it.title).join(" + "),
+        // A customized package reads "Package name — activity + activity", so it's sold as one package.
+        description: [rest.find((it) => it.meta?.custom_pkg)?.meta?.custom_pkg, rest.filter((it) => !isFeeLine(it)).map((it) => it.title).join(" + ")]
+          .filter(Boolean)
+          .join(" — "),
         affiliate: affiliate?.name ?? null,
         provider,
         // A partner who runs the tour (JF, Azul Riviera…) collects the client's
