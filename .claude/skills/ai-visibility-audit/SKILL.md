@@ -44,12 +44,13 @@ Query the `visits` table in the Amanah Supabase project (ref `rokrdabaujexuzcaia
 - AI-assistant visits this month vs last month, by assistant (ChatGPT, Perplexity, Gemini, Copilot…)
 - which pages they landed on (top 5)
 - for scale: Google and Bing visits in the same period
+- Bing Webmaster Tools (amanahvacations@gmail.com, Chrome) → **AI Performance** report: how often Copilot / Bing AI answers cited the site, and for which pages. Also glance at Sitemaps (errors) and Search Performance.
 
 The admin dashboard shows the same AI number ("Sent by AI assistants"), so the report and the dashboard must agree.
 
 ## 4. What do other sites say about Amanah? (trust)
 
-AI assistants trust third-party mentions more than our own pages. Check (WebSearch): Google Business Profile reviews (count + rating), TripAdvisor listing, halal travel directories (HalalTrip, Zabihah, HalalSpy), Reddit threads about Muslim/family travel in Riviera Maya. Note new mentions and gaps. Never suggest fake reviews.
+AI assistants trust third-party mentions more than our own pages. Check (WebSearch): Google Business Profile reviews (count + rating), TripAdvisor listing, halal travel directories (HalalTrip, Zabihah, HalalSpy), Reddit threads about Muslim/family travel in Riviera Maya. Note new mentions and gaps. Never suggest fake reviews. Google reviews are Maher's own job: report the count and rating as plain numbers only — never nudge him to collect reviews and never put reviews in the "Next 3 actions".
 
 ## Report format
 
@@ -68,7 +69,7 @@ Write it for Maher in plain words, at most one screen. Use this structure:
 
 **Technical:** ✅ all good / ⚠ <problem in plain words>
 
-**Reputation:** <reviews count/rating, new mentions, gaps>
+**Reputation:** <Google reviews: N, rating X — numbers only> · <new mentions, directory gaps>
 
 **Next 3 actions** (I'll do the website ones once you OK them):
 1. …
