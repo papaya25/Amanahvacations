@@ -11,6 +11,7 @@ import { translateMany } from "@/lib/i18n/translate";
 import { isLocale, localizeHref, type Locale } from "@/lib/i18n/config";
 import { getContact } from "@/lib/content/contact";
 import { getCatalogPages, type CatalogKind, type CatalogPage } from "@/lib/catalogPages";
+import { getCatalogAnswers } from "@/lib/catalogAnswers";
 
 /* Shared detail page for a tour, package or park. Server-rendered and
    translated per locale; booking happens on the listing page (the "Book"
@@ -95,7 +96,12 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   const L = (href: string) => localizeHref(href, locale);
   const listing = LISTING[kind];
   const related = all.filter((x) => x.slug !== p.slug).slice(0, 4);
-  const faqsEn = faqsFor(p);
+  // Page-specific answers (Maher's facts): the plain summary opens "About this…", specific questions come first.
+  const extra = getCatalogAnswers(kind, p.slug);
+  const introEn = extra.about
+    ? [p.intro[0], extra.about, ...p.intro.slice(1).filter((t) => !t.startsWith("Your day takes in"))]
+    : p.intro;
+  const faqsEn = [...(extra.faqs ?? []), ...faqsFor(p)];
   const from = perPersonFrom(p);
   const smallest = p.tiers[0];
 
@@ -111,7 +117,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
     "Home", listing.crumb, "Good to know", `${p.name} — your questions answered`, "100% private",
   ];
   const content = [
-    p.name, p.sub, p.dur, ...p.intro,
+    p.name, p.sub, p.dur, ...introEn,
     ...p.stops.flatMap((s) => [s.time, s.place, s.desc]),
     ...p.days.flatMap((d) => [d.title, d.dur, d.desc, d.included]),
     ...p.includes, ...p.week, p.weekNote,
@@ -128,7 +134,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   const name = tr[i++];
   const sub = tr[i++];
   const dur = tr[i++];
-  const intro = p.intro.map(() => tr[i++]);
+  const intro = introEn.map(() => tr[i++]);
   const stops = p.stops.map(() => ({ time: tr[i++], place: tr[i++], desc: tr[i++] }));
   const days = p.days.map(() => ({ title: tr[i++], dur: tr[i++], desc: tr[i++], included: tr[i++] }));
   const includes = p.includes.map(() => tr[i++]);

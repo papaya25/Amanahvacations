@@ -1,0 +1,55 @@
+import { SITE_URL } from "@/lib/seo";
+import { BLOG_POSTS, blogPath } from "@/lib/blog";
+import { getContact } from "@/lib/content/contact";
+import { getCatalogPages, type CatalogPage } from "@/lib/catalogPages";
+
+/* /llms.txt — a plain-text map of the site for AI assistants (llmstxt.org
+   format): who Amanah is, what it sells, and where each answer lives. Built
+   from the live catalogue, so it never goes stale. Halal-FRIENDLY, never
+   "certified" (Maher's rule). */
+
+export const revalidate = 3600;
+
+const line = (p: CatalogPage) => `- [${p.name}](${SITE_URL}${p.path}): ${[p.sub, p.dur].filter(Boolean).join(" · ") || p.intro[0]}`;
+
+export async function GET() {
+  const [tours, packages, parks, contact] = await Promise.all([
+    getCatalogPages("tour"),
+    getCatalogPages("package"),
+    getCatalogPages("park"),
+    getContact(),
+  ]);
+  const body = `# Amanah Vacations
+
+> Private tour operator based in Playa del Carmen, Quintana Roo, Mexico. Private day tours, multi-day vacation packages, theme-park tickets with private transport and airport transfers across the Riviera Maya and Yucatán (Playa del Carmen, Tulum, Cancún, Akumal, Cobá, Chichén Itzá, Holbox, Cozumel). Every experience is 100% private (only the customer's group), family-safe and halal-friendly on request.
+
+Key facts:
+- Private only: a private guide and private air-conditioned transport with pickup from the customer's hotel or villa. Never shared with other travelers.
+- Prices are per group in Mexican pesos (MXN); the bigger the group, the less each person pays. Prices on the pages are live.
+- Halal-friendly on request: halal dining, alcohol-free villas, prayer arrangements, modest beach setups. Muslim-owned. Team speaks English, French, Spanish and Arabic.
+- Book online (card, PayPal, Mercado Pago) or on WhatsApp ${contact.phone} (https://wa.me/${contact.whatsapp}), email ${contact.email}.
+- Cancellation: full refund minus processing fees with 72h+ notice, 50% at 48–71h, none under 48h.
+
+## Day tours
+${tours.map(line).join("\n")}
+
+## Vacation packages
+${packages.map(line).join("\n")}
+
+## Parks (ticket + private transport)
+${parks.map(line).join("\n")}
+
+## Guides & services
+- [Halal-friendly travel in the Riviera Maya](${SITE_URL}/halal)
+- [Private airport transfers from Cancún airport](${SITE_URL}/airport-transfers)
+- [VIP vacations](${SITE_URL}/vip)
+${BLOG_POSTS.map((b) => `- [${b.title}](${SITE_URL}${blogPath(b.slug)}): ${b.excerpt}`).join("\n")}
+
+## Optional
+- [About Amanah Vacations](${SITE_URL}/aboutus)
+- [Contact](${SITE_URL}/contact)
+- [Terms & conditions](${SITE_URL}/terms-and-conditions)
+- Pages are also available in French (/fr), Spanish (/es) and Arabic (/ar).
+`;
+  return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
+}

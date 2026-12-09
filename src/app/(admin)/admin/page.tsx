@@ -173,6 +173,25 @@ export default async function AdminDashboard({
         </div>
       )}
 
+      {/* Visitors sent by AI assistants (ChatGPT, Perplexity, Gemini…) — measures GEO */}
+      <div className="mt-4 rounded-[16px] border border-sand bg-white px-5 py-4">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[1.5px] text-sage">
+          Sent by AI assistants — last 30 days
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[13.5px] text-ink">
+          {visits.ai.length ? (
+            visits.ai.map((a) => (
+              <span key={a.name}>
+                <span className="font-semibold">{a.count.toLocaleString("en-US")}</span> <span className="text-sage">{a.name}</span>
+              </span>
+            ))
+          ) : (
+            <span className="text-sage">None this month yet</span>
+          )}
+          <span className="text-[12px] text-sage">· {visits.aiTotal.toLocaleString("en-US")} since we started counting</span>
+        </div>
+      </div>
+
       {/* Calendar */}
       <div className="mt-6 rounded-[18px] border border-sand bg-white p-5">
         <div className="mb-4 flex items-center justify-between">

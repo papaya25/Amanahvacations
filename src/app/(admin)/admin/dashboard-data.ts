@@ -112,7 +112,23 @@ export type VisitStats = {
   last7: number;
   total: number;
   countries: { code: string; count: number }[]; // last 30 days, top first
+  ai: { name: string; count: number }[]; // visitors sent by AI assistants, last 30 days
+  aiTotal: number; // since tracking began
 };
+
+/* Which AI assistant sent the visitor (from the referrer or the utm_source tag). */
+const AI_SOURCES: [RegExp, string][] = [
+  [/chatgpt|openai/i, "ChatGPT"],
+  [/perplexity/i, "Perplexity"],
+  [/gemini\.google|bard\.google/i, "Gemini"],
+  [/copilot/i, "Copilot"],
+  [/claude\.ai|anthropic/i, "Claude"],
+  [/meta\.ai/i, "Meta AI"],
+  [/grok|x\.ai/i, "Grok"],
+  [/deepseek/i, "DeepSeek"],
+  [/you\.com|phind/i, "Other AI"],
+];
+export const aiSourceOf = (referrer: string | null) => (referrer ? AI_SOURCES.find(([re]) => re.test(referrer))?.[1] ?? null : null);
 
 export async function getVisitStats(): Promise<VisitStats> {
   const supabase = createAdminClient();
@@ -124,8 +140,17 @@ export async function getVisitStats(): Promise<VisitStats> {
     supabase.from("visits").select("id", { count: "exact", head: true }).eq("day", todayKey),
     supabase.from("visits").select("id", { count: "exact", head: true }).gte("day", since7),
     supabase.from("visits").select("id", { count: "exact", head: true }),
-    supabase.from("visits").select("country").gte("day", since30).limit(5000),
+    supabase.from("visits").select("country, referrer").gte("day", since30).limit(5000),
   ]);
+  // ponytail: all-time AI scan reads every visit with a referrer — fine at this size, count in SQL if it grows.
+  const { data: refRows } = await supabase.from("visits").select("referrer").not("referrer", "is", null).limit(20000);
+  const aiTotal = (refRows ?? []).filter((r: { referrer: string | null }) => aiSourceOf(r.referrer)).length;
+  const aiTally = new Map<string, number>();
+  for (const row of (countryRes.data as { referrer: string | null }[] | null) ?? []) {
+    const name = aiSourceOf(row.referrer);
+    if (name) aiTally.set(name, (aiTally.get(name) ?? 0) + 1);
+  }
+  const ai = [...aiTally.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 
   const tally = new Map<string, number>();
   for (const row of (countryRes.data as { country: string | null }[] | null) ?? []) {
@@ -142,6 +167,8 @@ export async function getVisitStats(): Promise<VisitStats> {
     last7: weekRes.count ?? 0,
     total: totalRes.count ?? 0,
     countries,
+    ai,
+    aiTotal,
   };
 }
 

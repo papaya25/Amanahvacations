@@ -11,7 +11,9 @@ export default function VisitTracker() {
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
-    const payload = JSON.stringify({ path: pathname, referrer: document.referrer || "" });
+    // AI assistants (ChatGPT…) tag their links with utm_source — keep it, the referrer is often hidden.
+    const utm = new URLSearchParams(window.location.search).get("utm_source") ?? "";
+    const payload = JSON.stringify({ path: pathname, referrer: document.referrer || "", utm });
     try {
       if (navigator.sendBeacon) {
         navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));

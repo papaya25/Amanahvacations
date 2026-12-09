@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(() => null)) as {
       path?: string;
       referrer?: string;
+      utm?: string;
     } | null;
     const path = (body?.path ?? "/").slice(0, 200);
     // Never count the admin's own browsing.
@@ -31,6 +32,10 @@ export async function POST(request: NextRequest) {
         referrer = null;
       }
     }
+
+    // No referrer but a utm_source tag (e.g. ChatGPT's "chatgpt.com") → keep the tag as the source.
+    const utm = (body?.utm ?? "").trim().slice(0, 80);
+    if (!referrer && utm) referrer = `utm_source=${utm}`;
 
     const supabase = createAdminClient();
     await supabase.from("visits").insert({ path, country, referrer });
