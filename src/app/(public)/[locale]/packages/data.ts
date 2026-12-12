@@ -42,10 +42,10 @@ export const ACTIVITIES: Activity[] = [
   { id: "whalesharks", name: "Whale Sharks Tour", emoji: "🐋", price: null, unit: "", inCart: false, desc: "A seasonal encounter swimming alongside the world's largest fish. Availability depends on the season — our team will confirm dates for you." },
   { id: "yacht", name: "Private Yacht", emoji: "⛵", price: null, unit: "", inCart: false, desc: "A private yacht charter tailored to your group — pricing depends on the number of hours and type of tour you'd like." },
   { id: "siankaan", name: "Sian Ka'an", emoji: "🌿", price: 4000, unit: "/person", inCart: true, groupPrices: { 2: 8000, 3: 10100, 4: 12250, 5: 14700, 6: 16500 }, desc: "A full-day boat journey through the UNESCO-protected Sian Ka'an Biosphere Reserve — floating the ancient Maya canal, with dolphins, sea turtles and hundreds of bird species." },
-  { id: "jungle-adventure", name: "Jungle Adventure", emoji: "🛺", price: 3125, unit: "/person", inCart: true, groupPrices: { 2: 6250, 3: 8950, 4: 10950, 5: 12550, 6: 14100 }, desc: "7–8 hours of adrenaline in the Mayan jungle — an ATV ride along jungle trails, a zipline course above the canopy, suspension bridges, swimming in two crystal-clear cenotes, a Mayan pyramid and museum. Lunch and private transportation included." },
+  { id: "jungle-adventure", name: "Jungle Adventure", emoji: "🛺", price: 3125, unit: "/person", inCart: true, groupPrices: { 2: 6250, 3: 8950, 4: 10950, 5: 12550, 6: 14100 }, desc: "Xcaret's Xenotes tour: four different cenotes in one day, with zip lines, jumps, kayaking, swimming and a rappel into a cavern cenote. Jungle picnic and private transportation included." },
   { id: "holbox", name: "Holbox Island", emoji: "🦩", price: 5725, unit: "/person", inCart: true, groupPrices: { 2: 11450, 3: 15000, 4: 17150, 5: 19300, 6: 21450 }, desc: "A full private-boat day on the car-free island — Isla Pasión, Punta Mosquito, rooftop views, a beachfront lunch and Holbox town by buggy taxi." },
   { id: "photoshoot", name: "Photoshoot", emoji: "📸", price: null, unit: "", inCart: false, desc: "A professional photoshoot at one of the region's most beautiful locations — fully tailored to your occasion." },
-  { id: "dinner", name: "Playa Night Stroll & Romantic Dinner", emoji: "🌅", price: 1750, unit: "/person", inCart: true, desc: "A guided evening stroll through Playa del Carmen at sunset, followed by a romantic dinner arranged around your preferences and special occasion. 3,500 MXN for two." },
+  { id: "dinner", name: "Playa Night Stroll & Romantic Dinner", emoji: "🌅", price: 2975, unit: "/person", inCart: true, desc: "A one-hour stroll along Quinta Avenida, then a private romantic dinner on the beach from 7 to 9 p.m.: torches, a candlelit path, a private waiter and alcohol-free drinks. Book for two; please book at least a day ahead." },
   { id: "parasailing", name: "Parasailing", emoji: "🪂", price: 1800, unit: "/person", inCart: true, desc: "Soar above the turquoise Caribbean on a parasailing flight off Playa del Carmen — quiet, smooth and unforgettable views of the coast." },
   { id: "bacalar", name: "Bacalar Lagoon", emoji: "💙", price: null, unit: "", inCart: false, desc: "A day trip to the \"Lagoon of Seven Colors\" — Mexico's breathtaking turquoise lake. Our team will tailor the details with you." },
   { id: "xcaret", name: "Xcaret Plus", emoji: "🌺", price: 3550, unit: "/person", inCart: true, desc: "A full day at Xcaret, the landmark eco-archaeological park — underground rivers, wildlife and Maya heritage, ending with the Xcaret México Espectacular evening show. Plus admission includes buffet dining, changing rooms, lockers and towels. Ticket + private round-trip transport." },
@@ -127,7 +127,7 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
       },
     ],
     addonNote:
-      "Optional add-ons — Jungle Adventure (ATVs, ziplines, suspension bridges and two cenotes) and Xcaret Plus (the landmark park with its evening show). Available at booking or during your stay.",
+      "Optional add-ons — Jungle Adventure (Xcaret's Xenotes: four cenotes, zip lines, kayak and rappel) and Xcaret Plus (the landmark park with its evening show). Available at booking or during your stay.",
     week: [
       "Arrival · private airport transfer · welcome",
       "Playa del Carmen — Quinta Avenida (half day)",
@@ -306,8 +306,8 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
       {
         title: "Jungle Adventure",
         dur: "7–8 hours · 100% private",
-        desc: "The day for adrenaline. You ride ATVs along jungle trails, cross suspension bridges through the canopy, and fly a zipline circuit above the trees. Between the adventure sections you swim in two cenotes, and visit a Mayan pyramid and its small museum.",
-        included: "ATV ride · Zipline course · Suspension bridges · Two cenotes · Mayan pyramid & museum · Lunch · 100% private transportation · Guide",
+        desc: "The day for adrenaline: Xcaret's Xenotes tour. Four different cenotes (open, semi-open, ancient and cavern), with zip lines and jumps into the water, kayaking, swimming and a rappel down into the cavern, then a picnic in the jungle.",
+        included: "Four cenotes · Zip lines · Kayak · Rappel · Jungle picnic · 100% private transportation · Guide",
       },
       {
         title: "Playa del Carmen Evening — Quinta Avenida & Romantic Dinner",
@@ -372,7 +372,7 @@ export const ADDON_CATEGORY: Record<string, AddonCategory> = {
   bacalar: "tours",
   cenotevisit: "tours",
   yacht: "tours",
-  parasailing: "parks",
+  parasailing: "tours",
   xcaret: "parks",
   xelha: "parks",
   xplor: "parks",

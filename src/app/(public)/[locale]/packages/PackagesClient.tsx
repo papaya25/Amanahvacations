@@ -110,7 +110,7 @@ const DEFAULT_PKG_META: Record<PkgId, PkgMeta> = {
       "Holbox Island — full day by private boat",
       "Tulum Ruins, Cenote Dos Ojos & Akumal — private guided day",
       "Xcaret Plus — full park access, buffet & the evening show",
-      "Jungle Adventure — ATV, ziplines & two cenotes",
+      "Jungle Adventure — Xenotes: four cenotes, zip lines & rappel",
       "Playa del Carmen evening — Quinta Avenida & romantic dinner",
       "Halal-friendly — every meal & supplier verified",
       "24/7 WhatsApp concierge",

@@ -24,7 +24,7 @@ export async function GET() {
 > Private tour operator based in Playa del Carmen, Quintana Roo, Mexico. Private day tours, multi-day vacation packages, theme-park tickets with private transport and airport transfers across the Riviera Maya and Yucatán (Playa del Carmen, Tulum, Cancún, Akumal, Cobá, Chichén Itzá, Holbox, Cozumel). Every experience is 100% private (only the customer's group), family-safe and halal-friendly on request.
 
 Key facts:
-- Private only: a private guide and private air-conditioned transport with pickup from the customer's hotel or villa. Never shared with other travelers.
+- Private only: a private guide and private air-conditioned transport. Never shared with other travelers. Pickup is free from hotels and Airbnbs in Playa del Carmen; anywhere else in the Riviera Maya for a small extra fee by distance. Drivers carry prayer mats and stop for prayer on request.
 - Prices are per group in Mexican pesos (MXN); the bigger the group, the less each person pays. Prices on the pages are live.
 - Halal-friendly on request: halal dining, alcohol-free villas, prayer arrangements, modest beach setups. Muslim-owned. Team speaks English, French, Spanish and Arabic.
 - Book online (card, PayPal, Mercado Pago) or on WhatsApp ${contact.phone} (https://wa.me/${contact.whatsapp}), email ${contact.email}.

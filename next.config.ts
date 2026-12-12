@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       "/destinations/spa-day": "/activities",
       // Muslim guide moved into the blog (2026-11-18).
       "/muslim-guide-playa-del-carmen-cancun": "/blog/muslim-guide-playa-del-carmen-cancun",
+      // Parasailing became a tour, not a park (2026-12-12).
+      "/parks/parasailing-playa-del-carmen": "/tours/playa-del-carmen-adrenaline-tour",
     };
     return Object.entries(map).flatMap(([from, to]) => [
       { source: from, destination: to, permanent: true },

@@ -14,6 +14,7 @@ export const TOUR_SLUGS: Record<string, string> = {
   siankaan: "sian-kaan",
   "jungle-adventure": "jungle-adventure",
   holbox: "holbox-island",
+  adrenaline: "playa-del-carmen-adrenaline-tour",
   "isla-contoy-national-park": "isla-contoy",
 };
 export const PACKAGE_SLUGS: Record<string, string> = {
@@ -30,7 +31,6 @@ export const PARK_SLUGS: Record<string, string> = {
   xplorfuego: "xplor-fuego",
   xsenses: "xenses",
   monkey: "akumal-monkey-sanctuary",
-  parasailing: "parasailing-playa-del-carmen",
 };
 
 export const slugify = (s: string) =>

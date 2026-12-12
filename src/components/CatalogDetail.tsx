@@ -35,25 +35,30 @@ function seoTitle(p: CatalogPage) {
   return `${p.name} — Ticket + Private Transport from Playa del Carmen`;
 }
 
+const PICKUP =
+  "Pickup from your hotel or Airbnb in Playa del Carmen is free. We also pick up anywhere else in the Riviera Maya for a small extra fee, depending on the distance.";
+
 /** Questions answered only with facts already on the page. */
 function faqsFor(p: CatalogPage): { q: string; a: string }[] {
   const listing = LISTING[p.kind].path;
   const priceList = p.tiers.map(([pax, total]) => `${pax} people: ${mxn(total)}`).join(" · ");
   const out: { q: string; a: string }[] = [];
   if (p.kind === "tour") {
-    out.push({ q: `How long is the ${p.name} tour?`, a: `About ${p.dur.toLowerCase()}. Private round-trip pickup from your hotel or villa in Playa del Carmen and the Riviera Maya is included.` });
+    out.push({ q: `How long is the ${p.name} tour?`, a: `About ${p.dur.toLowerCase()}, with private round-trip transportation. ${PICKUP}` });
     if (priceList)
       out.push({ q: `How much does the private ${p.name} tour cost?`, a: `The price is for your whole group, not per person — the bigger the group, the less each person pays. ${priceList}.` });
     // Only promise a guide when this tour's own text mentions one (Tulum Ruins & Cenotes has none).
     const guide = /guide/i.test([...p.intro, ...p.stops.map((s) => `${s.time} ${s.desc}`)].join(" "));
     out.push({ q: "Is the tour private or shared?", a: `100% private: only your group, never combined with other travelers, with ${guide ? "a private guide and " : ""}private, air-conditioned transportation.` });
+    out.push({ q: "Which languages do your drivers and guides speak?", a: "Spanish and English on every tour. French-speaking guides are available on guided tours such as Chichén Itzá." });
   } else if (p.kind === "package") {
     if (p.includes.length) out.push({ q: `What's included in the ${p.name} package?`, a: `${p.includes.join(" · ")}.` });
     if (priceList)
       out.push({ q: `How much does the ${p.name} package cost?`, a: `The price is for your whole group, not per person: ${priceList}. Accommodation can be added when you book.` });
-    if (p.weekNote) out.push({ q: "Can the order of the days change?", a: p.weekNote });
+    out.push({ q: "Can we swap a tour, change the order of the days or add a rest day?", a: `Yes to all three. The package is private, so we adapt it to you: swap any tour for another, change the order of the days, or add rest days in between.${p.weekNote ? " " + p.weekNote : ""}` });
   } else {
-    out.push({ q: `What's included when I book ${p.name} with Amanah Vacations?`, a: "Your park admission plus private round-trip transportation from your hotel or villa in Playa del Carmen and the Riviera Maya." });
+    out.push({ q: `What's included when I book ${p.name} with Amanah Vacations?`, a: `It's one package: your admission ticket, private round-trip transportation and our assistance. ${PICKUP}` });
+    out.push({ q: "Can we bring our own halal food into the park?", a: "No, outside food isn't allowed in the parks. They offer vegetarian and fish options." });
     if (p.perPerson) out.push({ q: `How much does ${p.name} cost?`, a: `${mxn(p.perPerson)} per person, ticket and private transportation included.` });
   }
   if (p.kind !== "park")
@@ -61,6 +66,10 @@ function faqsFor(p: CatalogPage): { q: string; a: string }[] {
       q: "Is it family-friendly and halal-friendly?",
       a: "Both. Our experiences are designed for families and all ages, and we regularly host Muslim travelers — halal dining and prayer arrangements can be added on request. See how our [halal-friendly private tours](/halal) work.",
     });
+  if (p.kind !== "park")
+    out.push({ q: "Can we stop to pray during the day?", a: "Yes. Our drivers carry prayer mats, and we stop whenever you want to pray — just tell your driver." });
+  out.push({ q: "What happens if the weather is bad?", a: "Rain alone doesn't cancel a tour. If harsh conditions make it unsafe — a storm, or the port closed to boats — you choose: a full refund or another date." });
+  out.push({ q: "Can I cancel for free?", a: "Yes, up to 72 hours before your date: full refund minus payment processing fees. Between 48 and 71 hours: 50% refund. Under 48 hours: no refund. Details in our [terms and conditions](/terms-and-conditions)." });
   out.push({
     q: "How do I book?",
     a: `Choose your date and group size on our [${LISTING[p.kind].crumb.toLowerCase()} page](${p.bookHref}) and pay securely online, or message us on WhatsApp and we'll arrange everything with you. Landing in Cancún? Add a [private airport transfer](/airport-transfers).`,
