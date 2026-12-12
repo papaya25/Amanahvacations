@@ -39,7 +39,7 @@ export const EN_DICT = {
   hero_badge_halal: "Halal Friendly",
   hero_explore: "Explore Activities",
   hero_talk: "Talk to Us",
-  hero_mobile_tagline: "Private tours, hidden cenotes and Caribbean beaches — for families and couples who want something more than ordinary.",
+  hero_mobile_tagline: "Amanah Vacations: private tours from Playa del Carmen — cenotes, Mayan ruins and beaches for families, with no alcohol, no music and no crowds.",
 
   /* Home — Trip picker */
   tp_eyebrow: "Our Packages · Amanah Vacations",

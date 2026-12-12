@@ -130,7 +130,7 @@ Use the same text on both. Price: enter it yourself on each site. In description
 **5. Private Holbox Island Day Trip by Boat from Playa del Carmen**
 - Summary: A long private day to the car-free island of Holbox. We drive you to the port of Chiquilá, where your private boat takes you to Isla Pasión for its birds and to the Punta Mosquito sandbar, then you explore Holbox town by buggy taxi.
 - Includes: private guide, private transport to Chiquilá and back, private boat, unlimited water and soft drinks on board, buggy taxi in town.
-- Stops: Isla Pasión, Punta Mosquito, a beachfront restaurant for lunch, a rooftop with island views, Holbox town.
+- Stops: Isla Pasión, Punta Mosquito, a beachfront restaurant for lunch (paid on the spot, not included), a rooftop with island views, Holbox town.
 - Duration: about 12 hours. We suggest a 7 to 8 a.m. pickup (2+ hours' drive, then a 20 to 30 minute ferry).
 - Good to know: flamingos are most often seen April to October; bioluminescence is best June to October on dark nights. Wildlife is never guaranteed.
 

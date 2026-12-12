@@ -93,7 +93,7 @@ export default async function AirportTransfersPage({
       "Door to Door · Just Your Group",
       "Private Cancún airport transfers,",
       "done right",
-      "Your vacation starts the moment you land — not after a chaotic taxi line. We collect you inside the terminal and drive you straight to your hotel or villa in Playa del Carmen, Tulum, or anywhere in the Riviera Maya, in a private air-conditioned van with cold water waiting. Every transfer is exclusively for your group.",
+      "Your vacation starts the moment you land — not after a chaotic taxi line. Amanah Vacations, a private tour operator based in Playa del Carmen, collects you inside the terminal and drives you straight to your hotel or villa in Playa del Carmen, Tulum, or anywhere in the Riviera Maya, in a private air-conditioned van with cold water waiting. Every transfer is exclusively for your group.",
       "Simple pricing,",
       "per trip, not per person",
       "One fixed price for your whole private van, one way, from Cancún airport to your hotel or villa. Add it to any booking at checkout or message us your flight details. Transfers are already included in all our packages.",

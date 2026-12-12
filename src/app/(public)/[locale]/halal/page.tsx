@@ -18,7 +18,7 @@ export async function generateMetadata({
 
   title: "Halal-Friendly Travel — Travel With Peace of Mind",
   description:
-    "Halal travel in the Riviera Maya: halal-certified dining and private chefs, alcohol-free private villas, prayer and Qibla arrangements, modest beach setups, and family-first experiences.",
+    "Halal-friendly travel in the Riviera Maya: halal restaurants, a private chef with halal meat, alcohol-free condos and villas, prayer and Qibla guidance, modest beach setups, and family-first experiences.",
     alternates: pageAlternates(locale, "/halal"),
   });
 }

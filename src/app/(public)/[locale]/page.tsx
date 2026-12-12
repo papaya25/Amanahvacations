@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: "Are your trips family-safe and halal-friendly?",
-    a: "Yes to both. Everything is designed to be comfortable for families and couples, and we specialize in [halal-friendly travel in Playa del Carmen](/halal) — halal dining, alcohol-free private villas, prayer arrangements and modest setups on request.",
+    a: "Yes to both. Our tours are private and conservative — no alcohol, no music, no parties and no big groups — so every family feels comfortable, whatever their faith. For Muslim travelers we also arrange [halal-friendly travel in Playa del Carmen](/halal): a private chef with halal meat, alcohol-free condos and villas, and a prayer carpet on every tour.",
   },
   {
     q: "What languages does your team speak?",

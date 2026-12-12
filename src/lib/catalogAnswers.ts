@@ -125,6 +125,7 @@ const ANSWERS: Record<string, CatalogAnswers> = {
         q: "What time is pickup?",
         a: "You choose, but we recommend 7 to 8 a.m.: it's at least a 2-hour drive from Playa del Carmen to the port of Chiquilá, then a 20–30 minute ferry.",
       },
+      { q: "Is lunch included?", a: "No. Lunch is at a beachfront restaurant on the island and you pay for it on the spot. Water and soft drinks on the boat are included." },
       {
         q: "When can we see bioluminescence and flamingos?",
         a: "Bioluminescence is best from about June to October, peaking in July and August, on dark nights near the new moon. Flamingos are most often seen from about April to October. Both are wild, so never guaranteed. Whale shark season runs mid-May to mid-September.",

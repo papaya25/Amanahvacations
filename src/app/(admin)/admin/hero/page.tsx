@@ -17,7 +17,7 @@ const DEFAULT: HeroContent = {
   headline: "The Real",
   headlineEm: "Riviera Maya.",
   tagline:
-    "Skip the crowds and the noise. Private tours, hidden cenotes, and Caribbean beaches — curated for families and couples who want something more than an ordinary holiday.",
+    "Amanah Vacations is a private tour operator in Playa del Carmen: cenotes, Mayan ruins and Caribbean beaches for families and couples — no alcohol, no music, no crowds, just your group.",
   slides: [
     { image: "/images/hero-cenotes.jpg", name: "Hidden Cenotes", sub: "Sacred underground rivers" },
     { image: "/images/hero-tulum.jpg", name: "Tulum Ruins", sub: "Ancient Mayan civilisation" },

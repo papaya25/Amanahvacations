@@ -29,7 +29,7 @@ export async function generateMetadata({
 
   title: "Private Tours & Day Trips from Playa del Carmen | Riviera Maya",
   description:
-    "Private guided tours from Playa del Carmen: Chichén Itzá, Tulum ruins, Cobá, cenotes, snorkeling with sea turtles in Akumal, Cozumel reefs, Holbox and Isla Contoy. Family-safe, halal-friendly, hotel pickup included.",
+    "Private tours from Playa del Carmen: Chichén Itzá, Tulum ruins, Cobá, cenotes, snorkeling with sea turtles in Akumal, Cozumel reefs, Holbox and Isla Contoy. Family-safe, halal-friendly, hotel pickup included.",
   keywords: [
     "private tours Playa del Carmen",
     "Riviera Maya tours",
@@ -44,7 +44,7 @@ export async function generateMetadata({
     type: "website",
     title: "Private Tours & Day Trips from Playa del Carmen",
     description:
-      "Private guided day trips across the Riviera Maya & Yucatán — Chichén Itzá, Tulum, cenotes, Akumal turtles and more. Just for your group.",
+      "Private day trips across the Riviera Maya & Yucatán — Chichén Itzá, Tulum, cenotes, Akumal turtles and more. Just for your group.",
     url: "/tours",
     images: ["/images/tours/chichen.jpg"],
   },
@@ -67,7 +67,7 @@ const TOUR_SUMMARY = [
 const FAQS = [
   {
     q: "Are your tours private or shared?",
-    a: "Every tour is 100% private — it's only your group, never combined with other travelers. You get a private guide and private, air-conditioned transport with hotel or villa pickup.",
+    a: "Every tour is 100% private — it's only your group, never combined with other travelers. Every tour includes private, air-conditioned transport with hotel or villa pickup, and our Cobá and Chichén Itzá tours include a private guide at the site.",
   },
   {
     q: "Do you pick us up from our hotel in Playa del Carmen or Tulum?",
@@ -79,7 +79,7 @@ const FAQS = [
   },
   {
     q: "How far in advance should I book a tour?",
-    a: "We ask for at least 24 hours' notice so we can arrange your private guide and transport. For popular dates and seasonal experiences like whale sharks, earlier is better.",
+    a: "We ask for at least 24 hours' notice so we can arrange your private transport and, where included, your guide. For popular dates and seasonal experiences like whale sharks, earlier is better.",
   },
   {
     q: "What's the difference between a tour and a package?",
@@ -183,7 +183,7 @@ export default async function ToursPage({
           ...summary.map((t) =>
             productOfferSchema({
               name: t.name,
-              description: `${t.name} — a private guided tour from Playa del Carmen with Amanah Vacations.`,
+              description: `${t.name} — a private tour from Playa del Carmen with Amanah Vacations.`,
               image: t.img,
               url: (t as { url?: string }).url ?? "/tours",
               priceMXN: t.price,
