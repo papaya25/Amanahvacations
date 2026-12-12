@@ -44,7 +44,9 @@ function faqsFor(p: CatalogPage): { q: string; a: string }[] {
     out.push({ q: `How long is the ${p.name} tour?`, a: `About ${p.dur.toLowerCase()}. Private round-trip pickup from your hotel or villa in Playa del Carmen and the Riviera Maya is included.` });
     if (priceList)
       out.push({ q: `How much does the private ${p.name} tour cost?`, a: `The price is for your whole group, not per person — the bigger the group, the less each person pays. ${priceList}.` });
-    out.push({ q: "Is the tour private or shared?", a: "100% private: only your group, never combined with other travelers, with a private guide and private, air-conditioned transportation." });
+    // Only promise a guide when this tour's own text mentions one (Tulum Ruins & Cenotes has none).
+    const guide = /guide/i.test([...p.intro, ...p.stops.map((s) => `${s.time} ${s.desc}`)].join(" "));
+    out.push({ q: "Is the tour private or shared?", a: `100% private: only your group, never combined with other travelers, with ${guide ? "a private guide and " : ""}private, air-conditioned transportation.` });
   } else if (p.kind === "package") {
     if (p.includes.length) out.push({ q: `What's included in the ${p.name} package?`, a: `${p.includes.join(" · ")}.` });
     if (priceList)
