@@ -56,7 +56,7 @@ export const why: Article = {
     },
     {
       id: "reasons",
-      title: "Twelve reasons our guests choose us",
+      title: "Thirteen reasons our guests choose us",
       blocks: [
         { h3: "1. Every tour is private" },
         { p: "It is always just your family or friends, with your own air-conditioned vehicle. You never wait for other passengers." },
