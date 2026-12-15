@@ -3,6 +3,8 @@
    /blog index, sitemap and footer pick it up from this list. English source
    text; pages translate it per locale. */
 
+import { ARTICLES } from "./blog-articles";
+
 export type BlogPost = {
   slug: string;
   title: string;
@@ -22,9 +24,18 @@ export const BLOG_POSTS: BlogPost[] = [
       "Mosques and Friday prayer, halal restaurants and halal meat, the hijab and burkini at the beach, and where Muslim families like to stay — a local guide from a Muslim-owned tour operator.",
     image: "/images/guide/muslim-traveler-tulum-terrace.jpg",
     imageAlt: "A traveler in a hijab looking out over the Tulum ruins and the Caribbean at sunset",
-    updated: "2026-11-18",
+    updated: "2026-12-14",
     category: "Muslim travel",
   },
+  ...ARTICLES.map((a) => ({
+    slug: a.slug,
+    title: a.title,
+    excerpt: a.excerpt,
+    image: a.hero,
+    imageAlt: a.heroAlt,
+    updated: a.updated,
+    category: a.category,
+  })),
 ];
 
 export const blogPath = (slug: string) => `/blog/${slug}`;

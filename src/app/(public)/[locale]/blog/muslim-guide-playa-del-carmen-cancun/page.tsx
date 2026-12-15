@@ -15,7 +15,7 @@ import { SITE_URL, breadcrumbSchema, faqSchema, pageAlternates } from "@/lib/seo
    prayer-time table (times change); link the mosque's website once live. */
 
 const PATH = "/blog/muslim-guide-playa-del-carmen-cancun";
-const UPDATED = "2026-11-18";
+const UPDATED = "2026-12-14";
 const HERO = "/images/guide/muslim-traveler-tulum-terrace.jpg";
 const FAMILY = "/images/guide/muslim-family-villa-dinner.jpg";
 
@@ -109,28 +109,28 @@ const FOOD = {
       title: "Halal restaurants & halal meat",
       intro: "Restaurants that serve halal meat — read each note, because ownership and alcohol policies differ.",
       places: [
-        { name: "French Kebab", address: "", desc: "Owned by a Muslim and serves only halal food. It is also where to buy halal meat: the owner is Playa del Carmen's only halal meat supplier, so if you are cooking in your apartment or villa, ask here and they will provide what you need." },
-        { name: "Ar Rayan", address: "", desc: "Owned by the same Muslim owner as French Kebab, and serves only halal food." },
-        { name: "Street Food Latino", address: "", desc: "Serves halal meat. The owner is not Muslim." },
+        { name: "French Kebab", address: "Plaza Paraíso, Calle 5 Sur between 10 and 15 Avenida", desc: "Owned by a Muslim and serves only halal food. It is also where to buy halal meat: the owner is Playa del Carmen's only halal meat supplier, so if you are cooking in your apartment or villa, ask here and they will provide what you need." },
+        { name: "Ar Rayan", address: "Calle 30 Norte #3, near Quinta Avenida", desc: "Owned by the same Muslim owner as French Kebab, and serves only halal food." },
+        { name: "Street Food Latino", address: "Av. Constituyentes 171, Col. Gonzalo Guerrero", desc: "Serves halal meat. The owner is not Muslim." },
         { name: "Shaywarma", address: "", desc: "Serves halal meat." },
-        { name: "Los Faraones", address: "", desc: "Serves halal meat." },
-        { name: "Tacos & Kebab Express", address: "", desc: "Serves halal meat, but may also sell beer." },
+        { name: "Los Faraones", address: "30 Avenida Norte & Calle 20", desc: "Serves halal meat." },
+        { name: "Tacos & Kebab Express", address: "Av. Constituyentes between 5a and 10 Avenida", desc: "Serves halal meat, but may also sell beer." },
       ] as Place[],
     },
     {
       title: "Kosher restaurants",
       intro: "Some Muslim travelers also eat at kosher restaurants — follow your own school of thought.",
       places: [
-        { name: "Moshe Cube Kosher", address: "", desc: "Kosher restaurant." },
-        { name: "Two Smokers Smokehouse", address: "", desc: "Kosher smokehouse." },
-        { name: "Let's Meat Kosher Steak House", address: "", desc: "Kosher steak house." },
+        { name: "Moshe Cube Kosher", address: "Calle 38 Norte between 10 and 20 Avenida", desc: "Kosher restaurant." },
+        { name: "Two Smokers Smokehouse", address: "5a Avenida & Calle 38 Norte", desc: "Kosher smokehouse." },
+        { name: "Let's Meat Kosher Steak House", address: "Inside Beit Chabad, 20 Avenida Norte between Calle 2 and Av. Juárez", desc: "Kosher steak house." },
       ] as Place[],
     },
     {
       title: "Vegetarian & seafood",
       intro: "Playa del Carmen has plenty of seafood and fish restaurants, and they are an easy choice anywhere on the coast. We will keep adding our favorites to this list.",
       places: [
-        { name: "Falafel Nassaya", address: "", desc: "Falafel and vegetarian Middle Eastern plates." },
+        { name: "Falafel Nessya", address: "", desc: "Falafel and vegetarian Middle Eastern plates." },
       ] as Place[],
     },
   ],
