@@ -83,7 +83,15 @@ Recogida gratis en Playa del Carmen y disponible en toda la Riviera Maya. Nuestr
 
 **Location:** Playa del Carmen, Quintana Roo. Service-area business, no street address.
 
-**Description:** paste the Long description (EN) from section 2. Add FR and ES if it asks for other languages.
+**Description:** use this general-platform version (Maher: on non-halal sites lead with private / families / luxury / conservative families, not "Muslim"):
+
+> Amanah Vacations is a private tour company based in Playa del Carmen. Every tour is for your group only: your own official guide, a private air-conditioned van, and a pickup time that suits you. You are never mixed with other travelers.
+>
+> We offer all kinds of tours and activities across the Riviera Maya: Chichén Itzá, Tulum, Cobá, the cenotes, swimming with the sea turtles in Akumal, Cozumel by private boat, Holbox, Sian Ka'an, the Xcaret parks and multi-day packages.
+>
+> We specialize in families, luxury travel and conservative family travelers. Children and grandparents are welcome, life jackets are provided, and on request we keep your day alcohol-free and stop for prayer whenever you wish.
+>
+> Free pickup in Playa del Carmen, and anywhere else in the Riviera Maya for a small fee. Spanish, English and French spoken. Book at amanahvacations.com or on WhatsApp +52 990 351 6948.
 
 **Photos:** only your own real photos from tours, at least 10: Chichén Itzá, a cenote, Akumal turtles, the Cozumel boat, Holbox, the van, the team. No stock or AI images. TripAdvisor removes them, and they hurt trust.
 
@@ -141,7 +149,7 @@ Use the same text on both. Price: enter it yourself on each site. In description
 - **Private Ruta de los Cenotes, Puerto Morelos:** four cenotes, two open-air and two underground, with a diving platform and a water zip line (zip line and platform recommended from age 10). Half day.
 - **Private Sian Ka'an Biosphere Reserve by Boat:** a boat through the lagoons of a UNESCO reserve, where you might see dolphins, turtles, crocodiles and birds, plus a reef snorkel. Food not included; good for children over 5. Full day.
 - **Jungle Adventure: Xenotes, four cenotes in one day:** four different cenotes (semi-open, open, ancient and cavern) with rappel, zip lines, cliff jumps, a kayak and swimming, plus a picnic lunch in the jungle. Monday to Saturday, from age 6.
-- **Playa del Carmen Adrenaline Tour:** parasailing over the Caribbean (up to 2 people fly together, from age 6), plus a jet ski and/or a one-hour private catamaran snorkel, then lunch. Price on request.
+- **Playa del Carmen Adrenaline Tour:** parasailing over the Caribbean (up to 2 people fly together, adults only), plus a jet ski and/or a one-hour private catamaran snorkel, then lunch. Price on request.
 - **Isla Contoy National Park:** a protected bird island limited to 200 visitors a day, with the Ixlaché reef and Isla Mujeres. Arranged on request.
 
 ---
@@ -191,6 +199,63 @@ Our guide for Muslims in Playa del Carmen and Cancún: https://amanahvacations.c
 Contact: WhatsApp +52 990 351 6948 · booking@amanahvacations.com
 
 Happy to answer any questions or send photos.
+
+Thank you,
+Maher
+Amanah Vacations
+
+---
+
+## 7. Local guides (general sites: lead with private and family, not "Muslim")
+
+**Where:**
+- Puerto Aventuras Living, service directory: https://puertoaventurasliving.com/service-providers (use their contact page to ask for a listing)
+- MyGuide Mexico, Playa del Carmen: https://myguide-mexico.com/things-to-do/playa-del-carmen (ask through their contact page; say no if they want a paid package, until we have talked about it)
+
+**Subject:** Private tour operator in Playa del Carmen, for your directory
+
+**Message:**
+
+Hello,
+
+I run Amanah Vacations, a private tour operator based in Playa del Carmen. I would like to ask whether we can be listed on your site.
+
+Every tour is for one family or group only, with its own driver and air-conditioned van: Chichén Itzá, Tulum, Cobá, the cenotes, Akumal, Cozumel, Holbox and Sian Ka'an. We also arrange airport transfers and places to stay. Our guests are mostly families and couples who want a calm trip, without party buses or big groups.
+
+Your readers may also find our free local guides useful:
+- Best beaches in Playa del Carmen: https://amanahvacations.com/blog/best-beaches-playa-del-carmen
+- Things to do downtown: https://amanahvacations.com/blog/things-to-do-downtown-playa-del-carmen
+
+Website: https://amanahvacations.com
+WhatsApp: +52 990 351 6948
+Email: booking@amanahvacations.com
+
+Is there a fee or a form to fill in?
+
+Thank you,
+Maher
+Amanah Vacations
+
+---
+
+## 8. Travel agency partner (Fond Travels)
+
+**Why them:** they publish a page on halal-friendly resorts in Mexico: https://www.fondtravels.com/vacations/halal-friendly-all-inclusive-resorts. They cover hotels; we cover tours and transfers. Send it through the contact form on their site.
+
+**Subject:** Private tours for your Muslim clients in Cancún and the Riviera Maya
+
+**Message:**
+
+Hello Fond Travels team,
+
+I saw your page on halal-friendly resorts in Mexico. I run Amanah Vacations, a private tour operator in Playa del Carmen, and I think we could help the same travelers once they arrive.
+
+We offer private tours and airport transfers for one family at a time. Prayer mats are in every van, we stop for prayer whenever guests ask, and the day can be alcohol-free. We can also help with halal-friendly food.
+
+Would you be open to a short call about working together, or to mentioning us on your page?
+
+More about us: https://amanahvacations.com/halal
+WhatsApp: +52 990 351 6948 · booking@amanahvacations.com
 
 Thank you,
 Maher

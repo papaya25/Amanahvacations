@@ -28,6 +28,7 @@ const SERVICE_ICONS = [IconCar, IconCompass, IconConcierge, IconYacht, IconChef,
 const SERVICE_NUMBERS = ["01", "02", "03", "04", "05", "06"];
 const ACTIVITY_ICONS = [IconCenote, IconBeach, IconYacht, IconTemple, IconHeli, IconPark];
 const ACCOM_IMAGES = [
+  "/images/stays/mareazul-aerial.jpg",
   "/images/luxe/villa.jpg",
   "/images/luxe/rosewood.jpg",
   "/images/luxe/banyan.jpg",
@@ -163,11 +164,12 @@ export default function VipClient({ content }: { content: VipContent }) {
           <h2>
             {content.accomTitle1} <em>{content.accomTitleEm}</em>
           </h2>
+          <p className="accom-note">{content.accomNote}</p>
         </div>
         <div className="accom-section fade-in">
           <div className="accom-grid">
             {content.accoms.map((a, i) => (
-              <div key={a.name} className="accom-card">
+              <div key={a.name} className={`accom-card${i === 0 ? " accom-featured" : ""}`}>
                 <div className="accom-img-slot">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={ACCOM_IMAGES[i]} alt={a.name} loading="lazy" />

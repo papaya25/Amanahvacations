@@ -97,7 +97,7 @@ export const HALAL_CONTENT_EN: HalalContent = {
   villaContentTitleEm: "comfort and privacy.",
   villaCorner: "Alcohol-Free",
   villaText:
-    "We don't book hotels, where alcohol is everywhere and the food isn't halal. Instead we place families in the luxurious Mareazul condos: alcohol-free, with your own kitchen to cook whatever you like — and we can supply the halal meat. Prefer a private villa? We can also find alcohol-free villas for your family.",
+    "We can book a hotel if you prefer one, but most serve alcohol and their food isn't halal. That is why we suggest the luxurious Mareazul condos to Muslim families: no alcohol in your condo, with your own kitchen to cook whatever you like — and we can supply the halal meat. Prefer a private villa? We can also find alcohol-free villas for your family.",
   activitiesEyebrow: "Family Experiences",
   activitiesTitle1: "Activities for",
   activitiesTitleEm: "Every Member",
@@ -126,13 +126,13 @@ export const HALAL_CONTENT_EN: HalalContent = {
   pillars: [
     { title: "Halal Food & Dining", desc: "Halal restaurants we know personally in Playa del Carmen, and a private chef who cooks with halal meat." },
     { title: "Prayer & Qibla", desc: "Prayer times, Qibla direction, directions to the mosque in Playa del Carmen, and a prayer carpet on every tour." },
-    { title: "Alcohol-Free Stays", desc: "Luxury condos and private villas with no alcohol on the premises — a halal-friendly home base for you and your family." },
+    { title: "Alcohol-Free Stays", desc: "Luxury condos and private villas with no alcohol inside your home — a halal-friendly home base for you and your family." },
     { title: "Family-First", desc: "Activities, spaces, and itineraries designed with families in mind — comfortable, joyful, and respectful of your values." },
     { title: "Modest Beach & Pool", desc: "Private beach and pool setups that offer full privacy — enjoy the Caribbean in a space that's entirely yours." },
   ],
   perks: [
-    { title: "Alcohol-free environment", desc: "No alcohol on the property, from the moment you arrive." },
-    { title: "Your own small pool & terrace", desc: "Each Mareazul villa has its own small pool and outdoor space — note it is not screened from neighbors' view." },
+    { title: "No alcohol in your condo", desc: "Your home is alcohol-free from the moment you arrive. The resort's restaurants are separate from the condos, so you only go if you want to." },
+    { title: "Pool & terrace", desc: "Ground-floor Mareazul condos have their own small pool and terrace — note they are not screened from neighbors' view. Every guest can use the large shared pool." },
     { title: "Spacious family layouts", desc: "Multiple bedrooms, living areas, and communal spaces ideal for families and groups." },
     { title: "Halal meat for your kitchen", desc: "Cook whatever you like — we can supply halal meat from Playa del Carmen's halal butcher." },
     { title: "24/7 halal-aware concierge", desc: "A dedicated concierge who understands your needs and is available around the clock." },

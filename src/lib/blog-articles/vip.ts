@@ -3,7 +3,7 @@ import type { Article } from "./types";
 /* Facts from Maher (2026-12-14): VIP = detail-oriented, everything luxury, the
    client doesn't need to do anything but enjoy, 24/7 concierge; signature
    experiences = private yacht, private chef, villas (Mareazul condos +
-   alcohol-free villas; no hotels for now). */
+   villas; hotels booked on request, no contracts — Maher 2026-12-15). */
 
 export const vip: Article = {
   slug: "vip-vacation-riviera-maya",
@@ -56,7 +56,7 @@ export const vip: Article = {
         { h3: "A private chef" },
         { p: "A chef who cooks for you at your villa — breakfast, lunch, dinner or a special celebration, with menus built around what you like. On request, the chef cooks with halal meat." },
         { h3: "Luxury villas and condos" },
-        { p: "We place our VIP guests in luxurious, alcohol-free villas and condos rather than busy hotels — such as the Mareazul condos in Playa del Carmen — so you have your own space, your own kitchen and your own pace." },
+        { p: "Our first suggestion is a [Mareazul beachfront condo](/blog/hotel-vs-airbnb-playa-del-carmen) in Playa del Carmen or a private villa: your own space, your own kitchen and your own pace, with no alcohol in your home if you prefer. If you would rather stay in a hotel, we book it for you." },
         { h3: "Private tours, at your pace" },
         { p: "Chichén Itzá, Tulum, Cobá, cenotes, Holbox, Cozumel or the Xcaret parks — every [tour](/tours) is private, with pickup from your door and a schedule built around you." },
         { h3: "Private airport transfers" },
@@ -75,7 +75,7 @@ export const vip: Article = {
     { q: "What is included in a VIP vacation?", a: "It is built around you: typically private airport transfers, a luxury villa or condo, private tours, a private yacht day, a private chef and our 24/7 concierge. You choose what you want; we arrange every detail." },
     { q: "Is your concierge really available 24/7?", a: "Yes. Our concierge team can be reached day and night throughout your trip." },
     { q: "Can a private chef cook halal?", a: "Yes. On request, your private chef cooks with halal meat." },
-    { q: "Do you book hotels for VIP guests?", a: "Not at the moment. We place guests in luxurious, alcohol-free villas and condos, such as the Mareazul condos in Playa del Carmen, which give you more space and privacy than a hotel." },
+    { q: "Do you book hotels for VIP guests?", a: "Yes. Tell us which hotel you like, or ask us to suggest one, and we book it with the rest of your trip. Many guests prefer a Mareazul condo or a private villa, which give you more space and privacy." },
     { q: "How much does a VIP trip cost?", a: "Every VIP trip is tailored, so the price depends on your dates, group size and the experiences you choose. [Tell us about your trip](/vip) and we will send you a personal proposal." },
   ],
   cta: {

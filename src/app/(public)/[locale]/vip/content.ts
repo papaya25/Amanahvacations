@@ -27,6 +27,7 @@ export type VipContent = {
   accomEyebrow: string;
   accomTitle1: string;
   accomTitleEm: string;
+  accomNote: string;
   includedLabel: string;
   includedQuote: string;
   bodyParas: string[];
@@ -71,6 +72,7 @@ export const VIP_CONTENT_EN: VipContent = {
   accomEyebrow: "Where You'll Stay",
   accomTitle1: "Accommodation",
   accomTitleEm: "Options",
+  accomNote: "Choose the place you love and we book it for you, together with your transfers, tours and dining. Not sure? Mareazul is our first suggestion.",
   includedLabel: "What's Included",
   includedQuote: "Your experience. Your pace. Your rules.",
   bodyParas: [
@@ -109,6 +111,7 @@ export const VIP_CONTENT_EN: VipContent = {
     { title: "Access to All Xcaret Parks", desc: "Seamlessly arranged access to the full suite of Xcaret experiences — Xcaret, Xplor, Xel-Há, and beyond — all handled and coordinated for you." },
   ],
   accoms: [
+    { tag: "Our First Choice", name: "Mareazul Beachfront Condos", desc: "Your own condo inside a gated beachfront community, about 10 minutes from downtown Playa del Carmen. Most have 2 bedrooms, with a few 4-bedroom homes for larger groups, and every one has a full kitchen. A 100-metre walk through tropical gardens brings you to the beach, and there is a large infinity pool, tennis courts and a fitness center on site. Ground-floor condos also have their own small pool. You get the space and privacy of a home, with our concierge, private chef and drivers around you.", ideal: "Families & groups who want space, calm and the beach" },
     { tag: "", name: "Private Luxury Villas", desc: "Maximum privacy and flexibility for families and groups. Enjoy your own space with a private pool, chef options, and fully personalized services — the ultimate exclusive stay.", ideal: "Families, groups & maximum privacy" },
     { tag: "Prestige", name: "Rosewood Mayakoba", desc: "One of the most prestigious resorts in the region — ultra-luxury suites and villas with private pools and butler service. The pinnacle of refined elegance and privacy.", ideal: "High-end travelers & top-tier service" },
     { tag: "", name: "Banyan Tree Mayakoba", desc: "A serene villa-only resort surrounded by nature, with private pool villas and a peaceful, exotic atmosphere. Tranquility and privacy in perfect harmony.", ideal: "Couples seeking tranquility & ambiance" },

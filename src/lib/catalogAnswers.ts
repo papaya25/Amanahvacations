@@ -155,7 +155,7 @@ const ANSWERS: Record<string, CatalogAnswers> = {
         q: "Can two people fly together on the parasail?",
         a: "Yes, you can fly alone or two together. A jet ski takes you to the boat, you take off from its deck, and you choose to land back on the boat or with a splash in the sea.",
       },
-      { q: "What's the minimum age for parasailing?", a: "6 years old." },
+      { q: "What's the minimum age for parasailing?", a: "Parasailing is for adults only (18 and over)." },
       {
         q: "Can we choose between the jet ski and the catamaran?",
         a: "Yes: an hour on a jet ski, a private catamaran snorkeling trip, or both. Tell us when you book.",

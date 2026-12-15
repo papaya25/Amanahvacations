@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
       "/halal-tours": "/halal",
       "/transfers": "/airport-transfers",
       "/destinations/spa-day": "/activities",
+      // Google still lists this old page (2026-12-15). Remove if the destination comes back.
+      "/destinations/tennis-lessons": "/blog/sports-playa-del-carmen",
       // Muslim guide moved into the blog (2026-11-18).
       "/muslim-guide-playa-del-carmen-cancun": "/blog/muslim-guide-playa-del-carmen-cancun",
       // Parasailing became a tour, not a park (2026-12-12).
