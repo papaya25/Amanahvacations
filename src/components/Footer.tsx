@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DEFAULT_CONTACT, type ContactInfo } from "@/lib/content/contact";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { localizeHref } from "@/lib/i18n/config";
+import { tourPath } from "@/lib/catalogSlugs";
 
 const EXPLORE_KEYS = [
   { key: "nav_home", href: "/" },
@@ -14,6 +15,17 @@ const EXPLORE_KEYS = [
   { key: "nav_vip", href: "/vip" },
   { key: "nav_about", href: "/aboutus" },
   { key: "footer_blog", href: "/blog" },
+] as const;
+
+/* On every page, so Google finds and values the tour pages. */
+const TOUR_KEYS = [
+  { key: "footer_tour_chichen", href: tourPath("chichen") },
+  { key: "footer_tour_coba", href: tourPath("cobacenotes") },
+  { key: "footer_tour_tulum", href: tourPath("tulumcenotes") },
+  { key: "footer_tour_akumal", href: tourPath("akumalcenotes") },
+  { key: "footer_tour_cozumel", href: tourPath("cozumel") },
+  { key: "footer_tour_holbox", href: tourPath("holbox") },
+  { key: "footer_tour_siankaan", href: tourPath("siankaan") },
 ] as const;
 
 const SUPPORT_KEYS = [
@@ -53,6 +65,7 @@ const SOCIAL_ICONS: Record<string, React.ReactNode> = {
 export default function Footer({ contact = DEFAULT_CONTACT }: { contact?: ContactInfo }) {
   const { locale, dict } = useI18n();
   const EXPLORE = EXPLORE_KEYS.map((item) => ({ label: dict[item.key], href: localizeHref(item.href, locale) }));
+  const TOURS = TOUR_KEYS.map((item) => ({ label: dict[item.key], href: localizeHref(item.href, locale) }));
   const SUPPORT = SUPPORT_KEYS.map((item) => ({ label: dict[item.key], href: localizeHref(item.href, locale) }));
   const socials = ([
     ["Instagram", contact.instagram, SOCIAL_ICONS.instagram],
@@ -64,7 +77,7 @@ export default function Footer({ contact = DEFAULT_CONTACT }: { contact?: Contac
   return (
     <footer className="bg-night text-white">
       <div className="mx-auto max-w-[1320px] px-5 py-8 md:py-[clamp(48px,5vw,72px)] lg:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-[1.4fr_1fr_1fr] md:gap-10 lg:gap-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-8 lg:gap-16">
           {/* Brand */}
           <div className="col-span-2 flex flex-col items-center text-center md:col-span-1 md:items-start md:text-left">
             <Link href={localizeHref("/", locale)} className="flex items-center gap-3" aria-label="Amanah Vacations — Home">
@@ -106,6 +119,25 @@ export default function Footer({ contact = DEFAULT_CONTACT }: { contact?: Contac
             </h3>
             <ul className="space-y-2 md:space-y-2.5">
               {EXPLORE.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="text-[13px] text-white/70 transition hover:text-white md:text-[14px]"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Popular tours: full width on phones, two columns */}
+          <nav aria-label="Popular tours" className="order-last col-span-2 md:order-none md:col-span-1">
+            <h3 className="mb-3 text-[10.5px] font-semibold uppercase tracking-[2.5px] text-gold md:mb-4 md:text-[11px]">
+              {dict.footer_tours}
+            </h3>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-1 md:gap-y-2.5">
+              {TOURS.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}

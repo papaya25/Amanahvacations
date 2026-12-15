@@ -95,7 +95,7 @@ export const TOURS: Tour[] = [
     dur: "Full day", price: 2850,
     groupPrices: { 2: 5700, 3: 7300, 4: 8700, 5: 10300, 6: 12000 },
     img: "/images/tours/cobacenotes.jpg",
-    desc: "Climb into the jungle to Nohoch Mul, the tallest pyramid on the Yucatán Peninsula, then cool off in two hidden cenotes.",
+    desc: "Climb into the jungle to Nohoch Mul, the second-tallest pyramid on the Yucatán Peninsula, then cool off in two hidden cenotes.",
     stops: [
       ["Morning · Private Pickup", "Playa del Carmen", "Private, air-conditioned van pickup from your hotel or villa."],
       ["Guided Tour", "Coba Archaeological Zone", "Explore the jungle-wrapped ruins and the towering Nohoch Mul pyramid."],

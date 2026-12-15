@@ -30,6 +30,8 @@ const perPersonHigh = (p: CatalogPage) =>
   p.tiers.length ? Math.max(...p.tiers.map(([pax, total]) => Math.round(total / pax))) : undefined;
 
 function seoTitle(p: CatalogPage) {
+  const own = getCatalogAnswers(p.kind, p.slug).metaTitle;
+  if (own) return own;
   if (p.kind === "tour") return `${p.name} — Private Tour from Playa del Carmen`;
   if (p.kind === "package") return `${p.name} — Private Riviera Maya Vacation Package`;
   return `${p.name} — Ticket + Private Transport from Playa del Carmen`;
@@ -91,7 +93,7 @@ export async function catalogMetadata(kind: CatalogKind, slug: string, locale: s
   const { page: p } = await findPage(kind, slug);
   if (!p) return {};
   const title = seoTitle(p);
-  const description = clip(`${p.intro[0]} ${p.sub ? `${p.sub}.` : ""} Private, family-safe and halal-friendly, with hotel pickup.`);
+  const description = getCatalogAnswers(kind, p.slug).metaDescription ?? clip(`${p.intro[0]} ${p.sub ? `${p.sub}.` : ""} Private, family-safe and halal-friendly, with hotel pickup.`);
   return localizeMetadata(locale, {
     title,
     description,
@@ -106,7 +108,9 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   if (!p) notFound();
   const L = (href: string) => localizeHref(href, locale);
   const listing = LISTING[kind];
-  const related = all.filter((x) => x.slug !== p.slug).slice(0, 4);
+  // The next four in the list, wrapping round, so every page gets linked (not just the first four).
+  const at = all.indexOf(p);
+  const related = [...all.slice(at + 1), ...all.slice(0, at)].slice(0, 4);
   // Page-specific answers (Maher's facts): the plain summary opens "About this…", specific questions come first.
   const extra = getCatalogAnswers(kind, p.slug);
   const introEn = extra.about

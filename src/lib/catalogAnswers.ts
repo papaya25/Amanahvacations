@@ -6,7 +6,8 @@
 
 import type { CatalogKind } from "@/lib/catalogPages";
 
-export type CatalogAnswers = { about?: string; faqs?: { q: string; a: string }[] };
+/** metaTitle / metaDescription: what Google shows, worded the way people search. */
+export type CatalogAnswers = { metaTitle?: string; metaDescription?: string; about?: string; faqs?: { q: string; a: string }[] };
 
 const SNORKEL_HEALTH = {
   q: "Is it suitable during pregnancy or for wheelchair users?",
@@ -15,9 +16,16 @@ const SNORKEL_HEALTH = {
 
 const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:chichen-itza-valladolid": {
+    metaTitle: "Private Chichén Itzá Tour from Playa del Carmen + Cenotes",
+    metaDescription:
+      "Private guided Chichén Itzá tour from Playa del Carmen with Valladolid and the Suytun and Samulá cenotes. Entrance fees and hotel pickup included, only your group.",
     about:
       "Chichén Itzá, one of the New 7 Wonders of the World, is around 2.5 to 3 hours from Playa del Carmen. This private full-day trip pairs it with the colonial town of Valladolid and a swim in two cenotes, Suytun and Samulá. You choose the pickup time — we suggest leaving as early as possible to beat the heat — and every entrance fee is included.",
     faqs: [
+      {
+        q: "Should we visit Chichén Itzá or Cobá?",
+        a: "Choose Chichén Itzá if seeing one of the New 7 Wonders is your dream. Choose Cobá if you want a shorter drive, fewer people and more shade. We compare them here: [Chichén Itzá or Cobá](/blog/chichen-itza-vs-coba).",
+      },
       {
         q: "How far is Chichén Itzá from Playa del Carmen?",
         a: "Around 2.5 to 3 hours by road each way, in your private air-conditioned vehicle, with a stop in Valladolid on the way. Water and drinks are complimentary in the van.",
@@ -47,6 +55,11 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   },
 
   "tour:akumal-sea-turtles-cenotes": {
+    metaTitle: "Private Akumal Tour from Playa del Carmen: Turtles & Cenote",
+    metaDescription:
+      "Snorkel with sea turtles in Akumal Bay and swim in Cenote Dos Ojos on a private tour from Playa del Carmen. Hotel pickup, only your group, about 6 hours.",
+    about:
+      "This private Akumal tour from Playa del Carmen combines two swims in one relaxed day of about 6 hours: the clear, shaded water of Cenote Dos Ojos, then a small boat out into Akumal Bay to snorkel where sea turtles, tropical fish and coral live. Afterwards there is free time on Akumal beach. The turtles are wild, so nobody can promise a sighting. A life jacket is mandatory for everyone in the turtle area.",
     faqs: [
       {
         q: "From what age can children snorkel with the turtles?",
@@ -60,6 +73,11 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:tulum-ruins-cenotes": {
+    metaTitle: "Private Tulum Ruins Tour from Playa del Carmen + Cenote",
+    metaDescription:
+      "Visit the Tulum ruins above the Caribbean and swim in Cenote Dos Ojos on a private tour from Playa del Carmen, with hotel pickup and only your group. 6 to 8 hours.",
+    about:
+      "This private Tulum tour from Playa del Carmen visits the walled Maya city on the cliffs above the Caribbean and Cenote Dos Ojos, one of the best-known cenotes in the region. After the ruins, you choose: relax on the beach below them, or take a short tour of Tulum town. Allow 6 to 8 hours.",
     faqs: [
       {
         q: "Can we swim at the beach below the Tulum ruins?",
@@ -69,10 +87,23 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:coba-ruins-cenotes": {
+    metaTitle: "Private Cobá Ruins Tour from Playa del Carmen + 2 Cenotes",
+    metaDescription:
+      "Explore Cobá by bike or tricycle taxi, see the 42-metre Nohoch Mul pyramid and swim in two cenotes on a private tour from Playa del Carmen, with hotel pickup.",
+    about:
+      "This private Cobá tour from Playa del Carmen takes you to a Maya city still surrounded by jungle, about an hour and a half away by road. You ride between the ruins by bike or sit back in a tricycle taxi, both included, until you reach Nohoch Mul, a pyramid about 42 metres tall. Then you cool off in two nearby cenotes, Choo-Ha and Tankach-Ha. It is a calmer, shadier day than Chichén Itzá.",
     faqs: [
       {
+        q: "Is Cobá better than Chichén Itzá?",
+        a: "For most families we recommend Cobá: it is closer, calmer and shadier, and you explore it by bike or tricycle taxi. Chichén Itzá is the more famous one. See our full comparison: [Chichén Itzá or Cobá](/blog/chichen-itza-vs-coba).",
+      },
+      {
+        q: "Can we visit Tulum on the same day?",
+        a: "Yes. Tulum is on the way between Playa del Carmen and Cobá, so we can pair the two. Tell us when you book and we will plan the day and confirm the price.",
+      },
+      {
         q: "Can you climb the big pyramid at Cobá?",
-        a: "No. Climbing Nohoch Mul is closed to protect it, but you still walk right up to it through the jungle.",
+        a: "Yes. Nohoch Mul reopened to climbers in December 2025 with a new wooden staircase. Only a small group can go up at a time, and access can close because of weather or maintenance, so we can't guarantee it on the day.",
       },
       {
         q: "Do we walk the whole site?",
@@ -81,6 +112,11 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:cozumel-private-boat-snorkeling": {
+    metaTitle: "Private Cozumel Snorkeling Tour by Boat from Playa del Carmen",
+    metaDescription:
+      "Snorkel El Cielo, El Cielito and Cozumel's reefs from your own private boat. Ferry from Playa del Carmen, fresh ceviche, drinks, photos and videos included.",
+    about:
+      "On this private Cozumel snorkeling tour you take the ferry from Playa del Carmen, about 35 to 45 minutes, then board a boat reserved for your group. You snorkel at El Cielo and El Cielito, the shallow sandbanks known for starfish, and over the Colombia and Lever reefs. Ceviche, snacks, drinks, photos and videos are included, and the day ends with a short tour of downtown Cozumel.",
     faqs: [
       {
         q: "What's the minimum age?",
@@ -95,9 +131,19 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:tulum-akumal": {
+    metaTitle: "Private Tulum & Akumal Tour from Playa del Carmen",
+    metaDescription:
+      "Tulum ruins, sea turtles in Akumal Bay and a swim in Cenote Dos Ojos in one private day from Playa del Carmen. Hotel pickup, and only your group.",
+    about:
+      "This private Tulum and Akumal tour fits three of the Riviera Maya's favourite places into one full day from Playa del Carmen: the Maya ruins of Tulum above the sea, a swim in Cenote Dos Ojos, and snorkeling from a boat in Akumal Bay, where sea turtles feed. It suits visitors with only a few days. If you prefer a slower pace, choose the separate Tulum or Akumal tour instead.",
     faqs: [SNORKEL_HEALTH],
   },
   "tour:ruta-de-cenotes": {
+    metaTitle: "Private Ruta de los Cenotes Tour from Playa del Carmen",
+    metaDescription:
+      "Swim in four cenotes, two open-air and two underground, with a diving platform and water zip line. Private half-day tour from Playa del Carmen with hotel pickup.",
+    about:
+      "This private half-day tour from Playa del Carmen takes you along the Ruta de los Cenotes to swim in four of them in one jungle park: two open to the sky and two underground. There is also a diving platform and a zip line over the water for anyone who wants them. Life jackets are included.",
     faqs: [
       {
         q: "Is it OK for children? What about the zip line and the diving platform?",
@@ -106,6 +152,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:sian-kaan": {
+    metaTitle: "Private Sian Ka'an Tour from Playa del Carmen: Boat & Reef",
+    metaDescription:
+      "Cruise the lagoons of the Sian Ka'an UNESCO reserve looking for dolphins and turtles, then snorkel the reef. Private tour from Playa del Carmen, hotel pickup.",
     faqs: [
       {
         q: "Will we see dolphins?",
@@ -120,6 +169,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     ],
   },
   "tour:holbox-island": {
+    metaTitle: "Private Holbox Day Trip from Playa del Carmen by Boat",
+    metaDescription:
+      "Isla Pasión, Punta Mosquito and Holbox town in one private day trip from Playa del Carmen, with your own boat, hotel pickup, water and soft drinks on board.",
     faqs: [
       {
         q: "What time is pickup?",
