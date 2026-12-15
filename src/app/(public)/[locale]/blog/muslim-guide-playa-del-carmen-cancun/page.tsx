@@ -112,7 +112,7 @@ const FOOD = {
         { name: "French Kebab", address: "Plaza Paraíso, Calle 5 Sur between 10 and 15 Avenida", desc: "Owned by a Muslim and serves only halal food. It is also where to buy halal meat: the owner is Playa del Carmen's only halal meat supplier, so if you are cooking in your apartment or villa, ask here and they will provide what you need." },
         { name: "Ar Rayan", address: "Calle 30 Norte #3, near Quinta Avenida", desc: "Owned by the same Muslim owner as French Kebab, and serves only halal food." },
         { name: "Street Food Latino", address: "Av. Constituyentes 171, Col. Gonzalo Guerrero", desc: "Serves halal meat. The owner is not Muslim." },
-        { name: "Shaywarma", address: "", desc: "Serves halal meat." },
+        { name: "Shaywarma", address: "Av. Paseo del Mayab, Ejidal, 77723", desc: "Serves halal meat." },
         { name: "Los Faraones", address: "30 Avenida Norte & Calle 20", desc: "Serves halal meat." },
         { name: "Tacos & Kebab Express", address: "Av. Constituyentes between 5a and 10 Avenida", desc: "Serves halal meat, but may also sell beer." },
       ] as Place[],
@@ -130,7 +130,7 @@ const FOOD = {
       title: "Vegetarian & seafood",
       intro: "Playa del Carmen has plenty of seafood and fish restaurants, and they are an easy choice anywhere on the coast. We will keep adding our favorites to this list.",
       places: [
-        { name: "Falafel Nessya", address: "", desc: "Falafel and vegetarian Middle Eastern plates." },
+        { name: "Falafel Nessya", address: "Calle 6 Norte between 10 and 15 Avenida, Centro, 77710", desc: "Falafel and vegetarian Middle Eastern plates." },
       ] as Place[],
     },
   ],

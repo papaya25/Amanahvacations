@@ -5,6 +5,9 @@ import { food } from "./food";
 import { honeymoon } from "./honeymoon";
 import { sargassum } from "./sargassum";
 import { vip } from "./vip";
+import { beaches } from "./beaches";
+import { downtown } from "./downtown";
+import { sports } from "./sports";
 
 /** Data-driven blog articles, rendered at /blog/<slug>. */
-export const ARTICLES: Article[] = [parks, kids, food, honeymoon, sargassum, vip];
+export const ARTICLES: Article[] = [beaches, downtown, sports, parks, kids, food, honeymoon, sargassum, vip];

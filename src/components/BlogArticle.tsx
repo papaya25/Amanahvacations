@@ -94,11 +94,11 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
       const t = id as { head: number[]; rows: number[][] };
       return (
         <div key={key} className="overflow-x-auto rounded-[16px] border border-sand bg-white">
-          <table className={`w-full text-left text-[14.5px] leading-[1.6] ${t.head.length > 2 ? "min-w-[520px]" : ""}`}>
+          <table className={`w-full text-left text-[14.5px] leading-[1.6] ${t.head.length > 3 ? "min-w-[520px]" : ""}`}>
             <thead className="bg-sand/40 text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
               <tr>
                 {t.head.map((i) => (
-                  <th key={i} scope="col" className="px-4 py-3">
+                  <th key={i} scope="col" className="px-2.5 py-3 sm:px-4">
                     {T(i)}
                   </th>
                 ))}
@@ -109,11 +109,11 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
                 <tr key={ri} className="border-t border-sand align-top">
                   {r.map((i, ci) =>
                     ci === 0 ? (
-                      <th key={i} scope="row" className="px-4 py-3 font-semibold text-ink">
+                      <th key={i} scope="row" className="px-2.5 py-3 sm:px-4 font-semibold text-ink">
                         {rich(T(i))}
                       </th>
                     ) : (
-                      <td key={i} className="px-4 py-3 text-ink/80">
+                      <td key={i} className="px-2.5 py-3 sm:px-4 text-ink/80">
                         {rich(T(i))}
                       </td>
                     ),
@@ -186,7 +186,7 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
         <div
           aria-hidden
           className="absolute inset-0"
-          style={{ background: "linear-gradient(to top, rgba(10,26,16,0.86) 0%, rgba(10,26,16,0.35) 50%, rgba(10,26,16,0) 80%)" }}
+          style={{ background: "linear-gradient(to top, rgba(10,26,16,0.88) 0%, rgba(10,26,16,0.6) 50%, rgba(10,26,16,0) 90%)" }}
         />
         <div className="relative z-10 mx-auto w-full max-w-[1100px] px-5 pb-[clamp(32px,5vw,64px)] pt-24 lg:px-8">
           <div className="mb-3 flex items-center gap-2.5 text-[10.5px] font-semibold uppercase tracking-[3px] text-gold">

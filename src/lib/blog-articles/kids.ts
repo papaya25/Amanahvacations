@@ -78,7 +78,7 @@ export const kids: Article = {
           "Akumal: a shallow, sheltered bay with almost no current — and you may spot a sea turtle. Go early.",
           "Xpu-Há: calm and shallow, so children can walk out a long way, with beach clubs for shade.",
         ] },
-        { p: "From about June to September, sargassum seaweed can reach some beaches. Read our [sargassum guide](/blog/sargassum-riviera-maya) for where to go when it does." },
+        { p: "From about June to September, sargassum seaweed can reach some beaches. Read our [sargassum guide](/blog/sargassum-riviera-maya) for where to go when it does, and our [beach guide](/blog/best-beaches-playa-del-carmen) to compare them all." },
       ],
     },
     {
