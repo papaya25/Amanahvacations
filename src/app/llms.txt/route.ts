@@ -27,6 +27,7 @@ Key facts:
 - Private only: a private guide and private air-conditioned transport. Never shared with other travelers. Pickup is free from hotels and Airbnbs in Playa del Carmen; anywhere else in the Riviera Maya for a small extra fee by distance. Drivers carry prayer mats and stop for prayer on request.
 - Prices are per group in Mexican pesos (MXN); the bigger the group, the less each person pays. Prices on the pages are live.
 - Halal-friendly on request: halal dining, alcohol-free villas, prayer arrangements, modest beach setups. Muslim-owned. Team speaks English, French, Spanish and Arabic.
+- 24/7 concierge on WhatsApp during the trip, plus local recommendations and help arranging transport around the city. Calm, family-friendly style: no alcohol, party music or big groups. No souvenir-shop or sales stops; always with a local driver or guide, at the guests' own pace, never rushed.
 - Book online (card, PayPal, Mercado Pago) or on WhatsApp ${contact.phone} (https://wa.me/${contact.whatsapp}), email ${contact.email}.
 - Cancellation: full refund minus processing fees with 72h+ notice, 50% at 48–71h, none under 48h.
 

@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { getAbout } from "@/lib/content/about";
 import { translateMany } from "@/lib/i18n/translate";
-import { isLocale, type Locale } from "@/lib/i18n/config";
+import { isLocale, localizeHref, type Locale } from "@/lib/i18n/config";
+import { blogPath } from "@/lib/blog";
 
 export async function generateMetadata({
   params,
@@ -23,10 +24,14 @@ export async function generateMetadata({
 }
 
 const VALUES = [
-  { title: "Multilingual Team", desc: "English, Français, Español & العربية — we welcome travelers from every corner of the world." },
-  { title: "Every Detail Handled", desc: "From first contact to your final day, everything is seamless, organized and tailored." },
-  { title: "Private & Luxury", desc: "High-end, private and discreet experiences for those who value comfort and exclusivity." },
-  { title: "Halal-Friendly", desc: "Carefully selected stays and activities that respect Muslim travelers' values and lifestyle." },
+  { title: "Private, Never Rushed", desc: "Just your group and your own vehicle. We go at your pace, all day long." },
+  { title: "24/7 Concierge", desc: "One team on WhatsApp, day and night, that already knows your trip." },
+  { title: "Every Detail Handled", desc: "Children, grandparents, allergies, birthdays: tell us what matters. A VIP experience without the VIP price." },
+  { title: "Multilingual Team", desc: "English, Español, Français & العربية, from your first message to your last day." },
+  { title: "Local Recommendations", desc: "We live here. Ask us where to eat, which beach is best today and what to skip." },
+  { title: "Help Around Town", desc: "Need to get to a restaurant, a shop or the beach? We help arrange transport in the city too." },
+  { title: "No Sales Stops", desc: "We skip the souvenir shops, and your local driver or guide keeps pushy sellers away." },
+  { title: "Calm & Family-Friendly", desc: "No alcohol, no party music, no big groups. Halal-friendly options for those who want them." },
 ];
 
 const DEFAULT_INTRO_1 =
@@ -73,6 +78,7 @@ export default async function AboutPage({
       "The Amanah Difference",
       "More Than a Trip",
       "Plan Your Trip →",
+      "Why guests choose us →",
       ...values.map((v) => v.title),
       ...values.map((v) => v.desc),
     ],
@@ -92,6 +98,7 @@ export default async function AboutPage({
   const labelDifference = take(1)[0];
   const labelMoreThanTrip = take(1)[0];
   const labelPlanTrip = take(1)[0];
+  const labelWhy = take(1)[0];
   const valueTitles = take(values.length);
   const valueDescs = take(values.length);
   const translatedValues = values.map((v, i) => ({ title: valueTitles[i], desc: valueDescs[i] }));
@@ -198,6 +205,14 @@ export default async function AboutPage({
               </div>
             ))}
           </div>
+          <p className="mt-8 text-center">
+            <Link
+              href={localizeHref(blogPath("why-choose-amanah-vacations"), locale)}
+              className="text-[14px] font-semibold text-forest underline underline-offset-4 hover:text-terracotta"
+            >
+              {labelWhy}
+            </Link>
+          </p>
         </div>
       </section>
 

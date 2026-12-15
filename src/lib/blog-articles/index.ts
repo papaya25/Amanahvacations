@@ -9,7 +9,8 @@ import { beaches } from "./beaches";
 import { downtown } from "./downtown";
 import { sports } from "./sports";
 import { stay } from "./stay";
+import { why } from "./why";
 import { coba } from "./coba";
 
 /** Data-driven blog articles, rendered at /blog/<slug>. */
-export const ARTICLES: Article[] = [coba, stay, beaches, downtown, sports, parks, kids, food, honeymoon, sargassum, vip];
+export const ARTICLES: Article[] = [coba, why, stay, beaches, downtown, sports, parks, kids, food, honeymoon, sargassum, vip];
