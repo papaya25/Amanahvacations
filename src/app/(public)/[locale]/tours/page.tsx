@@ -106,13 +106,15 @@ export default async function ToursPage({
           const tiers = parseTierPrices(t.prices);
           let from = t.offer > 0 && t.offer < t.price ? t.offer : t.price;
           let high: number | undefined;
+          let offerCount: number | undefined;
           if (tiers) {
             const paxes = Object.keys(tiers).map(Number).sort((a, b) => a - b);
             const top = paxes[paxes.length - 1];
             from = Math.round(tiers[top] / top);
             high = Math.round(tiers[paxes[0]] / paxes[0]);
+            offerCount = paxes.length;
           }
-          return { name: t.name, price: from, high, img: t.img, url: tourPath(t.key) };
+          return { name: t.name, price: from, high, offerCount, img: t.img, url: tourPath(t.key) };
         })
         .filter((t) => t.price > 0)
     : TOUR_SUMMARY;
@@ -188,6 +190,7 @@ export default async function ToursPage({
               url: (t as { url?: string }).url ?? "/tours",
               priceMXN: t.price,
               highMXN: (t as { high?: number }).high,
+              offerCount: (t as { offerCount?: number }).offerCount,
             })
           ),
           faqSchema(faqs),

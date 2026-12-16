@@ -115,6 +115,8 @@ export function productOfferSchema(opts: {
   priceMXN: number;
   /** Per-person price at the smallest group — makes the offer a low–high range. */
   highMXN?: number;
+  /** How many group-size prices make up that range. */
+  offerCount?: number;
 }) {
   return {
     "@context": "https://schema.org",
@@ -126,7 +128,7 @@ export function productOfferSchema(opts: {
     url: `${SITE_URL}${opts.url}`,
     offers: {
       ...(opts.highMXN && opts.highMXN > opts.priceMXN
-        ? { "@type": "AggregateOffer", lowPrice: opts.priceMXN, highPrice: opts.highMXN }
+        ? { "@type": "AggregateOffer", lowPrice: opts.priceMXN, highPrice: opts.highMXN, offerCount: opts.offerCount }
         : { "@type": "Offer", price: opts.priceMXN }),
       priceCurrency: "MXN",
       availability: "https://schema.org/InStock",

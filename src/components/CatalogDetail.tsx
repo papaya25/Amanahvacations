@@ -171,7 +171,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
             { name: p.name, path: p.path },
           ]),
           ...(from
-            ? [productOfferSchema({ name: p.name, description: p.intro[0], image: p.img, url: p.path, priceMXN: from, highMXN: perPersonHigh(p) })]
+            ? [productOfferSchema({ name: p.name, description: p.intro[0], image: p.img, url: p.path, priceMXN: from, highMXN: perPersonHigh(p), offerCount: p.tiers.length })]
             : []),
           faqSchema(faqs),
         ]}
