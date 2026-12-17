@@ -75,9 +75,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:tulum-ruins-cenotes": {
     metaTitle: "Private Tulum Ruins Tour from Playa del Carmen + Cenote",
     metaDescription:
-      "Visit the Tulum ruins above the Caribbean and swim in Cenote Dos Ojos on a private tour from Playa del Carmen, with hotel pickup and only your group. 6 to 8 hours.",
+      "Visit the Tulum ruins with a private guide and swim in Cenote Dos Ojos on a private tour from Playa del Carmen, with hotel pickup and only your group. 6 to 8 hours.",
     about:
-      "This private Tulum tour from Playa del Carmen visits the walled Maya city on the cliffs above the Caribbean and Cenote Dos Ojos, one of the best-known cenotes in the region. After the ruins, you choose: relax on the beach below them, or take a short tour of Tulum town. Allow 6 to 8 hours.",
+      "This private Tulum tour from Playa del Carmen takes you through the walled Maya city on the cliffs above the Caribbean with your own guide, and to Cenote Dos Ojos, one of the best-known cenotes in the region. After the ruins, you choose: relax on the beach below them, or take a short tour of Tulum town. Allow 6 to 8 hours.",
     faqs: [
       {
         q: "Can we swim at the beach below the Tulum ruins?",

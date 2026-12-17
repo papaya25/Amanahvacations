@@ -81,11 +81,11 @@ export const TOURS: Tour[] = [
     dur: "6–8 hours", price: 2650,
     groupPrices: { 2: 5300, 3: 6850, 4: 8000, 5: 9650, 6: 11150 },
     img: "/images/tours/tulumcenotes.jpg",
-    desc: "A private day to the only Maya city built on the coast, plus a swim in Cenote Dos Ojos.",
+    desc: "A private guided tour of the only Maya city built on the coast, plus a swim in Cenote Dos Ojos.",
     stops: [
       ["Morning · Private Pickup", "Playa del Carmen", "Private, air-conditioned van pickup from your hotel or villa."],
       ["1–2 Hours", "Cenote Dos Ojos", "A refreshing swim in one of the region's most beautiful cenotes."],
-      ["Visit", "Tulum Archaeological Site", "Explore the clifftop Maya ruins above the Caribbean at your own pace."],
+      ["Guided Tour", "Tulum Archaeological Site", "Explore the clifftop Maya ruins above the Caribbean with your private guide."],
       ["Afternoon · Your Choice", "City Tour or Playa Ruinas", "Relax on the beach below the ruins, or a short city tour."],
       ["Return", "Back to Playa del Carmen", ""],
     ],
