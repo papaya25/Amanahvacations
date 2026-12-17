@@ -57,9 +57,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:akumal-sea-turtles-cenotes": {
     metaTitle: "Private Akumal Tour from Playa del Carmen: Turtles & Cenote",
     metaDescription:
-      "Snorkel with sea turtles in Akumal Bay and swim in Cenote Dos Ojos on a private tour from Playa del Carmen. Hotel pickup, only your group, about 6 hours.",
+      "Snorkel with sea turtles in Akumal, swim in a spring-fed lagoon and Cenote Dos Ojos on a private tour from Playa del Carmen. Hotel pickup, about 6 hours.",
     about:
-      "This private Akumal tour from Playa del Carmen combines two swims in one relaxed day of about 6 hours: the clear, shaded water of Cenote Dos Ojos, then a small boat out into Akumal Bay to snorkel where sea turtles, tropical fish and coral live. Afterwards there is free time on Akumal beach. The turtles are wild, so nobody can promise a sighting. A life jacket is mandatory for everyone in the turtle area.",
+      "This private Akumal tour from Playa del Carmen combines a cenote and the sea in one relaxed day of about 6 hours. You start in the clear, shaded water of Cenote Dos Ojos. Then, in Akumal, a small boat takes you along the coast to a small spring-fed lagoon to swim and snorkel, and after that to the reef in Akumal Bay, where sea turtles, tropical fish and coral live. Afterwards there is free time on Akumal beach. The turtles are wild, so nobody can promise a sighting. A life jacket is mandatory for everyone in the turtle area.",
     faqs: [
       {
         q: "From what age can children snorkel with the turtles?",
@@ -133,9 +133,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:tulum-akumal": {
     metaTitle: "Private Tulum & Akumal Tour from Playa del Carmen",
     metaDescription:
-      "Tulum ruins, sea turtles in Akumal Bay and a swim in Cenote Dos Ojos in one private day from Playa del Carmen. Hotel pickup, and only your group.",
+      "Tulum ruins, Cenote Dos Ojos, and a boat to a spring-fed lagoon and sea turtles in Akumal, in one private day from Playa del Carmen. Hotel pickup included.",
     about:
-      "This private Tulum and Akumal tour fits three of the Riviera Maya's favourite places into one full day from Playa del Carmen: the Maya ruins of Tulum above the sea, a swim in Cenote Dos Ojos, and snorkeling from a boat in Akumal Bay, where sea turtles feed. It suits visitors with only a few days. If you prefer a slower pace, choose the separate Tulum or Akumal tour instead.",
+      "This private Tulum and Akumal tour fits three of the Riviera Maya's favourite places into one full day from Playa del Carmen: the Maya ruins of Tulum above the sea, a swim in Cenote Dos Ojos, and Akumal by small boat, first to a spring-fed lagoon to swim and snorkel, then to the reef where sea turtles feed. It suits visitors with only a few days. If you prefer a slower pace, choose the separate Tulum or Akumal tour instead.",
     faqs: [SNORKEL_HEALTH],
   },
   "tour:ruta-de-cenotes": {
