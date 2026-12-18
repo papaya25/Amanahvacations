@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/adminAuth.server";
 import { updateTutcasaTransferStatus } from "@/lib/tutcasa";
+import { getPartners } from "@/lib/content/partners";
+import { matchPartner, providerTooSmall } from "@/lib/accounting";
+
+/** "" when the provider can take this many people, else the reason they can't. */
+async function capacityError(provider: string | null | undefined, people: number): Promise<string> {
+  if (!provider?.trim()) return "";
+  return providerTooSmall(matchPartner(provider, await getPartners()), people);
+}
 
 export type TransferJob = {
   transfer_id: string;
@@ -29,7 +37,7 @@ export type TransferJob = {
   amanah_note: string | null;
   kind: "pickup" | "dropoff" | null;
   last_answer: string | null;
-  acct: { source?: string; collectedBy?: string } | null;
+  acct: { source?: string; collectedBy?: string; paid?: boolean; paidOn?: string } | null;
   received_at: string;
   updated_at: string;
 };
@@ -119,6 +127,8 @@ export async function updateTransfer(
   if (!input.fullName?.trim() || !input.travelDate) {
     return { ok: false, error: "Name and travel date are required." };
   }
+  const tooBig = await capacityError(input.provider, (input.adults || 0) + (input.kids || 0));
+  if (tooBig) return { ok: false, error: tooBig };
   const supabase = createAdminClient();
   // "Came from" lives with the other accounting fields in acct.
   const { data: cur } = await supabase.from("tutcasa_transfers").select("acct").eq("transfer_id", transferId).maybeSingle();
@@ -163,9 +173,15 @@ export async function updateTransfer(
 export async function setTransferProvider(transferId: string, provider: string) {
   if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
   const supabase = createAdminClient();
+  const { data: cur } = await supabase.from("tutcasa_transfers").select("acct, adults, kids, passengers").eq("transfer_id", transferId).maybeSingle();
+  const people = cur?.adults != null || cur?.kids != null ? (cur?.adults ?? 0) + (cur?.kids ?? 0) : (cur?.passengers ?? 0);
+  const tooBig = await capacityError(provider, people);
+  if (tooBig) return { ok: false, error: tooBig };
+  // New provider = new cost (Enrique charges his own price): drop the frozen snapshot so it re-freezes.
+  const { frozen: _fz, ...acct } = (cur?.acct as Record<string, unknown>) ?? {};
   await supabase
     .from("tutcasa_transfers")
-    .update({ provider: provider.trim() || null, updated_at: new Date().toISOString() })
+    .update({ provider: provider.trim() || null, acct, updated_at: new Date().toISOString() })
     .eq("transfer_id", transferId);
   revalidatePath("/admin/tutcasa-transfers");
   return { ok: true };
@@ -196,6 +212,8 @@ export async function addManualTransfer(input: {
   if (!input.fullName?.trim() || !input.travelDate) {
     return { ok: false, error: "Name and travel date are required." };
   }
+  const tooBig = await capacityError(input.provider, (input.adults || 0) + (input.kids || 0));
+  if (tooBig) return { ok: false, error: tooBig };
   const supabase = createAdminClient();
   const { error } = await supabase.from("tutcasa_transfers").insert({
     transfer_id: `manual-${Date.now()}`,
@@ -237,4 +255,17 @@ export async function requestTransferDetails(transferId: string, note: string) {
     { status: "need_details", note: trimmed },
     { status: "need_details", amanah_note: trimmed, last_answer: null }
   );
+}
+
+/** Mark a transfer as paid (or not yet) — by TutCasa, or by the guest for our own clients. */
+export async function setTransferPaid(transferId: string, paid: boolean) {
+  if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
+  const supabase = createAdminClient();
+  const { data: cur } = await supabase.from("tutcasa_transfers").select("acct").eq("transfer_id", transferId).maybeSingle();
+  const { paid: _p, paidOn: _d, ...rest } = (cur?.acct as Record<string, unknown>) ?? {};
+  const acct = paid ? { ...rest, paid: true, paidOn: new Date().toISOString().slice(0, 10) } : rest;
+  const { error } = await supabase.from("tutcasa_transfers").update({ acct }).eq("transfer_id", transferId);
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  revalidatePath("/admin/tutcasa-transfers");
+  return { ok: true };
 }

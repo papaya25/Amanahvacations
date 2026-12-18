@@ -70,6 +70,14 @@ export default function PartnersPage() {
             <Field label="Contact" value={p.contact} onChange={(v) => set(p.id, { contact: v })} placeholder="WhatsApp / email" />
           </div>
 
+          {p.provider && (
+            <div className="mt-4 grid gap-4 rounded-xl bg-cream/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="They charge us per airport transfer" type="number" prefix="$" suffix="MXN" value={p.transferCost ?? 0} onChange={(v) => set(p.id, { transferCost: num(v) })} placeholder="cost table" />
+              <Field label="Most people per transfer" type="number" suffix="people" value={p.maxPeople ?? 0} onChange={(v) => set(p.id, { maxPeople: num(v) })} placeholder="no limit" />
+              <p className="self-end text-[11.5px] text-sage sm:col-span-2">Empty = Accounting uses the transfer cost table. A limit stops you assigning a bigger group to them.</p>
+            </div>
+          )}
+
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-2">
               <Field label="Notes" value={p.notes} onChange={(v) => set(p.id, { notes: v })} />

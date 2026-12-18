@@ -12,6 +12,7 @@ import {
   confirmTransfer,
   completeTransfer,
   requestTransferDetails,
+  setTransferPaid,
   setTransferProvider,
   updateTransfer,
   type TransferJob,
@@ -162,6 +163,10 @@ const STATUS_LABEL: Record<string, string> = {
   closed: "Closed (gone on TutCasa)",
 };
 
+/** Accepted or done rides are the ones someone owes us for. */
+const countsForPayment = (j: TransferJob) => j.status === "confirmed" || j.status === "done";
+const fmtShort = (v: string) => new Date(v + "T00:00:00").toLocaleDateString("en-US", { day: "numeric", month: "short" });
+
 const fmtDate = (v: string | null) =>
   v ? new Date(v + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "—";
 
@@ -211,6 +216,21 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
           <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide ${STATUS_STYLE[job.status] ?? "bg-gray-100 text-gray-600"}`}>
             {STATUS_LABEL[job.status] ?? job.status}
           </span>
+          {countsForPayment(job) && (
+            <button
+              onClick={() => run(() => setTransferPaid(job.transfer_id, !job.acct?.paid))}
+              disabled={busy}
+              aria-pressed={Boolean(job.acct?.paid)}
+              title={job.acct?.paid ? "Click if it is not paid after all" : "Click when this transfer has been paid"}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition disabled:opacity-40 ${
+                job.acct?.paid
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-600"
+                  : "border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-600"
+              }`}
+            >
+              {job.acct?.paid ? `✓ Paid${job.acct.paidOn ? ` · ${fmtShort(job.acct.paidOn)}` : ""}` : "Not paid yet"}
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <a
@@ -448,9 +468,24 @@ export default function TransfersClient({ initialJobs, partnerNames, openId }: {
   // Completed: most recent ride first; the other tabs keep soonest-first.
   if (tab === "completed") jobs.reverse();
 
+  const unpaid = initialJobs.filter((j) => countsForPayment(j) && !j.acct?.paid);
+  const unpaidSum = unpaid.reduce((s, j) => s + (Number(j.price) || 0), 0);
+  const noPrice = unpaid.filter((j) => !Number(j.price)).length;
+
   return (
     <>
       <ManualAddForm partnerNames={partnerNames} />
+      <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[13px] text-ink">
+        {unpaid.length === 0 ? (
+          <span className="font-semibold text-emerald-800">✓ Every accepted and completed transfer is marked paid.</span>
+        ) : (
+          <>
+            <strong>Not paid yet: {unpaid.length} transfer{unpaid.length !== 1 ? "s" : ""} · ${unpaidSum.toLocaleString("en-US")} MXN</strong>
+            {noPrice > 0 && <span className="text-sage"> (+ {noPrice} without a price yet)</span>}
+            <span className="block text-[12px] text-sage">Click “Not paid yet” on a transfer once it’s paid. The money itself is still recorded in Accounting → payments.</span>
+          </>
+        )}
+      </div>
       <div className="mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => {
           const n = initialJobs.filter((j) => (t.statuses as readonly string[]).includes(j.status)).length;

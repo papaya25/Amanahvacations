@@ -140,3 +140,11 @@ console.log("happened-only ok");
   assert.equal(rowMath({ charged: 1300, cost: 1000, fee: 0, commission: 0, date: "2027-01-02" }, tax).tax, 90);
   console.log("dated tax ok");
 }
+
+// Provider limits: Enrique takes 4 people max (babies count — they still ride).
+import { providerTooSmall } from "../src/lib/accounting.ts";
+const enrique = { ...DEFAULT_PARTNERS[1], id: "enrique", name: "Enrique", transferCost: 900, maxPeople: 4 };
+assert.equal(providerTooSmall(enrique, 4), "");
+assert.match(providerTooSmall(enrique, 5), /at most 4/);
+assert.equal(providerTooSmall(DEFAULT_PARTNERS[2], 12), ""); // JF: no limit
+console.log("provider limits ok");
