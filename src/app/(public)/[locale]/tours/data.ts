@@ -135,8 +135,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "chichen", name: "Chichen Itza & Valladolid", sub: "New 7 Wonders + Suytun & Samulá Cenotes",
-    dur: "Full day", price: 4575,
-    groupPrices: { 2: 9150, 3: 11550, 4: 14000, 5: 16800, 6: 18850 },
+    dur: "Full day", price: 4450,
+    groupPrices: { 2: 8900, 3: 13350, 4: 17800, 5: 22250, 6: 26700 },
     img: "/images/tours/chichen.jpg",
     desc: "A wonder of the world, a colonial pueblo mágico, and two of the Yucatán's most beautiful cenotes.",
     stops: [

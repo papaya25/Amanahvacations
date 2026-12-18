@@ -60,7 +60,7 @@ const TOUR_SUMMARY = [
   { name: "Coba Ruins & Jungle Cenotes", price: 2950, img: "/images/tours/cobacenotes.jpg" },
   { name: "Cozumel Private Boat Snorkeling", price: 2150, img: "/images/tours/cozumel.jpg" },
   { name: "Tulum & Akumal", price: 3660, img: "/images/tours/akumaltulum.jpg" },
-  { name: "Chichen Itza & Valladolid", price: 4842, img: "/images/tours/chichen.jpg" },
+  { name: "Chichen Itza & Valladolid", price: 4450, img: "/images/tours/chichen.jpg" },
   { name: "Ruta de Cenotes", price: 2417, img: "/images/tours/rutacenotes.jpg" },
 ];
 
