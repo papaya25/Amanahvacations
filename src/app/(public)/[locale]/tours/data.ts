@@ -141,10 +141,10 @@ export const TOURS: Tour[] = [
     desc: "A wonder of the world, a colonial pueblo mágico, and two of the Yucatán's most beautiful cenotes.",
     stops: [
       ["Early Morning · Pickup", "Playa del Carmen", "An early start for a full day of wonders."],
-      ["Quick Stop", "Valladolid", "A charming colonial pueblo mágico."],
-      ["Swim & Explore", "Cenote Suytun", "The famous cenote with its iconic light beam."],
       ["Guided Tour", "Chichen Itza", "A private guided tour of the Wonder of the World."],
-      ["Swim & Explore", "Cenote Samulá", "A beautiful cave cenote to end the day."],
+      ["Swim & Explore", "Cenote Samulá", "A beautiful cave cenote near Chichen Itza."],
+      ["Swim & Explore", "Cenote Suytun", "The famous Valladolid cenote with its iconic light beam."],
+      ["Town Visit", "Valladolid", "A charming colonial pueblo mágico."],
       ["Return", "Back to Playa del Carmen", ""],
     ],
   },
