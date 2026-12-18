@@ -19,8 +19,9 @@ export type Partner = {
   transferSmall: number;
   transferLarge: number;
   transferLargeFrom: number; // people
-  /** What this PROVIDER charges us per airport transfer (0 = use the cost table). */
-  transferCost?: number;
+  /** What this PROVIDER charges us per airport transfer, by group size ("2": 1000…).
+      A size with no price uses the cost table. */
+  transferCosts?: Record<string, number>;
   /** Most people this provider can take in one transfer (0 = no limit). */
   maxPeople?: number;
   /** Balance carried over from before the system (+ = they owe us). */
@@ -33,7 +34,7 @@ export type Partner = {
 export const BLANK_PARTNER: Omit<Partner, "id" | "name"> = {
   code: "", affiliate: false, provider: true, aliases: "",
   commissionPct: 0, commissionPctGroup: 0, commissionGroupFrom: 3,
-  transferSmall: 0, transferLarge: 0, transferLargeFrom: 4, transferCost: 0, maxPeople: 0,
+  transferSmall: 0, transferLarge: 0, transferLargeFrom: 4, transferCosts: {}, maxPeople: 0,
   openingBalance: 0, openingDate: "", contact: "", notes: "",
 };
 
@@ -74,6 +75,11 @@ export function commissionPctFor(p: Partner, people: number): number {
 /** What we bill a partner for one airport transfer (0 = no rate set). */
 export function partnerTransferRate(p: Partner, people: number): number {
   return people >= p.transferLargeFrom && p.transferLarge > 0 ? p.transferLarge : p.transferSmall;
+}
+
+/** What this provider charges us for `pax` seated people (0 = not set → cost table). */
+export function providerTransferCost(p: Partner | null, pax: number): number {
+  return Number(p?.transferCosts?.[String(pax)]) || 0;
 }
 
 /** Error text if this provider can't take a group this size (babies count: they still ride). */

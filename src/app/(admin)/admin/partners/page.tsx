@@ -10,6 +10,7 @@ import { BLANK_PARTNER, DEFAULT_PARTNERS, type Partner } from "@/lib/accounting"
 import { Card, Field, PageHead, SaveBar } from "../AdminUI";
 
 const SITE = "https://amanahvacations.com";
+const SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export default function PartnersPage() {
   const { value, setValue, save, savedAt, saving, error, loaded } = useDbState("partners", { list: DEFAULT_PARTNERS });
@@ -72,9 +73,19 @@ export default function PartnersPage() {
 
           {p.provider && (
             <div className="mt-4 grid gap-4 rounded-xl bg-cream/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="They charge us per airport transfer" type="number" prefix="$" suffix="MXN" value={p.transferCost ?? 0} onChange={(v) => set(p.id, { transferCost: num(v) })} placeholder="cost table" />
+              <p className="text-[11px] font-semibold uppercase tracking-[1.2px] text-forest sm:col-span-2 lg:col-span-4">They charge us per airport transfer (MXN)</p>
+              {SIZES.map((n) => (
+                <Field
+                  key={n}
+                  label={`${n} ${n === 1 ? "person" : "people"}`}
+                  type="number"
+                  prefix="$"
+                  value={p.transferCosts?.[String(n)] ?? 0}
+                  onChange={(v) => set(p.id, { transferCosts: { ...p.transferCosts, [String(n)]: num(v) } })}
+                />
+              ))}
               <Field label="Most people per transfer" type="number" suffix="people" value={p.maxPeople ?? 0} onChange={(v) => set(p.id, { maxPeople: num(v) })} placeholder="no limit" />
-              <p className="self-end text-[11.5px] text-sage sm:col-span-2">Empty = Accounting uses the transfer cost table. A limit stops you assigning a bigger group to them.</p>
+              <p className="self-end text-[11.5px] text-sage sm:col-span-2 lg:col-span-3">A size left at 0 uses the transfer cost table. Babies under 2 don't count. A limit stops you assigning a bigger group to them.</p>
             </div>
           )}
 

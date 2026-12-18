@@ -23,6 +23,7 @@ import {
   estimateFee,
   matchPartner,
   partnerTransferRate,
+  providerTransferCost,
   seatPax,
   parseStripeRef,
   transferCostId,
@@ -367,8 +368,8 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
       collectedBy: a.collectedBy ?? (billedRate > 0 ? srcPartner!.name : "Amanah"),
       charged: Number(t.price) || a.frozen?.charged || billedRate,
       method: t.payment_method ?? "",
-      // A provider with its own flat price (Enrique: 900) wins over the cost table.
-      cost: a.cost ?? a.frozen?.cost ?? (matchPartner(t.provider, partners)?.transferCost || transferCost(seatPax(t))), // babies don't take a seat
+      // A provider's own price list (JF, Enrique) wins over the cost table. Babies don't take a seat.
+      cost: a.cost ?? a.frozen?.cost ?? (providerTransferCost(matchPartner(t.provider, partners), seatPax(t)) || transferCost(seatPax(t))),
       fee: a.fee ?? 0,
       feeExact: Boolean(a.feeExact),
       commission: a.commission ?? 0,

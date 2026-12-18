@@ -142,8 +142,11 @@ console.log("happened-only ok");
 }
 
 // Provider limits: Enrique takes 4 people max (babies count — they still ride).
-import { providerTooSmall } from "../src/lib/accounting.ts";
-const enrique = { ...DEFAULT_PARTNERS[1], id: "enrique", name: "Enrique", transferCost: 900, maxPeople: 4 };
+import { providerTooSmall, providerTransferCost } from "../src/lib/accounting.ts";
+const enrique = { ...DEFAULT_PARTNERS[1], id: "enrique", name: "Enrique", transferCosts: { "1": 900, "4": 900 }, maxPeople: 4 };
+const jfp = { ...DEFAULT_PARTNERS[2], transferCosts: { "2": 1000, "3": 1100, "7": 1500 } };
+assert.equal(providerTransferCost(jfp, 3), 1100); assert.equal(providerTransferCost(jfp, 8), 0); assert.equal(providerTransferCost(null, 3), 0);
+assert.equal(providerTransferCost(enrique, 4), 900);
 assert.equal(providerTooSmall(enrique, 4), "");
 assert.match(providerTooSmall(enrique, 5), /at most 4/);
 assert.equal(providerTooSmall(DEFAULT_PARTNERS[2], 12), ""); // JF: no limit
