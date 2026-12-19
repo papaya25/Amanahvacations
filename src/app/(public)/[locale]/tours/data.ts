@@ -206,13 +206,14 @@ export const TOURS: Tour[] = [
     ],
   },
   {
-    key: "adrenaline", name: "Playa del Carmen Adrenaline Tour", sub: "Parasailing + Jet Ski or Private Catamaran Snorkel + Lunch",
+    key: "adrenaline", name: "Playa del Carmen Adrenaline Tour", sub: "Parasailing + Jet Ski + Private Catamaran Snorkel + Lunch",
     dur: "Half day", price: null, onreq: true, img: "/images/parks/parasailing.jpg",
-    desc: "A morning of thrills off Playa del Carmen: a parasailing flight over the Caribbean, then an hour on a jet ski or a private catamaran snorkeling trip (or both), and lunch to finish. Private transportation included.",
+    desc: "A morning of thrills off Playa del Carmen: a parasailing flight over the Caribbean, then 30 minutes on a jet ski, a private catamaran trip with snorkeling, and lunch to finish. Private transportation included.",
     stops: [
       ["Morning · Private Pickup", "Your Hotel or Airbnb", "Private, air-conditioned transportation to the beach."],
       ["Parasailing", "Playa del Carmen", "A jet ski takes you out to the boat and you take off from its deck, alone or two together. Land back on the boat or with a splash in the sea."],
-      ["1 Hour", "Jet Ski or Private Catamaran Snorkel", "Your choice: ride a jet ski, snorkel from a private catamaran, or do both."],
+      ["30 Minutes", "Jet Ski", "Thirty minutes on a jet ski, out on the open water."],
+      ["Sail & Snorkel", "Private Catamaran", "Sail along the beach on a private catamaran, then jump in and snorkel. Mask and snorkel provided."],
       ["Lunch", "Playa del Carmen", "Lunch after your activities."],
       ["Return", "Back to Your Hotel", "Private transportation back to your hotel or Airbnb."],
     ],

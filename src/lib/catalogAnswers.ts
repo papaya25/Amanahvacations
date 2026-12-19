@@ -209,10 +209,10 @@ const ANSWERS: Record<string, CatalogAnswers> = {
       },
       { q: "What's the minimum age for parasailing?", a: "Parasailing is for adults only (18 and over)." },
       {
-        q: "Can we choose between the jet ski and the catamaran?",
-        a: "Yes: an hour on a jet ski, a private catamaran snorkeling trip, or both. Tell us when you book.",
+        q: "Are the jet ski and the catamaran both included?",
+        a: "Yes. The tour includes parasailing, 30 minutes on a jet ski, a private catamaran trip with snorkeling, and lunch.",
       },
-      { q: "How much does it cost?", a: "The price depends on the activities you choose. Message us on WhatsApp and we'll send you a quote." },
+      { q: "How much does it cost?", a: "This tour is priced on request. Message us on WhatsApp with your date and group size and we'll send you a quote." },
     ],
   },
   "package:family-tour": {

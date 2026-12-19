@@ -91,7 +91,7 @@ export const sports: Article = {
       title: "Adrenaline: parasailing, jet skis and zip-lines",
       blocks: [
         { list: [
-          "[Playa del Carmen Adrenaline Tour](/tours/playa-del-carmen-adrenaline-tour): parasailing, then a jet ski or a private catamaran snorkelling trip, with lunch. Parasailing is for adults only.",
+          "[Playa del Carmen Adrenaline Tour](/tours/playa-del-carmen-adrenaline-tour): parasailing, 30 minutes on a jet ski and a private catamaran snorkelling trip, with lunch. Parasailing is for adults only.",
           "[Jungle Adventure](/tours/jungle-adventure): four cenotes with zip-lines, kayaks and a rappel, for ages 6 and up.",
           "[Xplor](/parks/xplor) and [Xplor Fuego](/parks/xplor-fuego): zip-line circuits, amphibious vehicles and underground rafting, by day or by night. Ages 5 and up, with height limits. See our [park comparison](/blog/xcaret-vs-xel-ha-vs-xplor).",
         ] },
