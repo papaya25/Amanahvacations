@@ -100,7 +100,7 @@ export default async function ProfitsPage({
           <span className="text-sage">— same numbers as Accounting → Year summary</span>
         </div>
       )}
-      {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} />}
+      {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} expenses={acct.book.expenses.filter((e) => period === "all" || e.date.startsWith(period)).reduce((s, e) => s + e.amount, 0)} />}
       {tab === "margins" && <MarginsTab />}
       {tab === "sales" && <SalesTab orders={orders} rows={rowsIn} />}
     </>
@@ -109,7 +109,7 @@ export default async function ProfitsPage({
 
 /* ── Tab 1 — Overview (unchanged numbers) ──────────────────────────────── */
 
-function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: Tax }) {
+function OverviewTab({ rows, taxRate, expenses }: { rows: AcctRow[]; taxRate: Tax; expenses: number }) {
   // Every booking keeps the cost / commission / price it had when it was made
   // (Accounting saves them), so changing Costs or prices never rewrites this.
   let revenue = 0;
@@ -132,18 +132,19 @@ function OverviewTab({ rows, taxRate }: { rows: AcctRow[]; taxRate: Tax }) {
   }
 
   const profit = revenue - totalCost;
-  const afterTax = profit - tax;
   const months = [...perMonth.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 12);
   const maxRev = Math.max(1, ...months.map(([, v]) => v.revenue));
 
   return (
     <>
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {[
           ["Revenue", fmtMXN(revenue)],
           ["Costs", fmtMXN(totalCost)],
-          ["Profit before tax", fmtMXN(profit)],
-          [`Profit after tax`, fmtMXN(afterTax)],
+          ["Profit before expenses", fmtMXN(profit)],
+          ...(tax ? [["Tax", fmtMXN(tax)]] : []),
+          ["Business expenses", fmtMXN(Math.round(expenses))],
+          [tax ? "Profit after expenses and tax" : "Profit after expenses", fmtMXN(Math.round(profit - tax - expenses))],
         ].map(([label, value]) => (
           <div key={label} className="rounded-[16px] border border-sand bg-white p-5">
             <div className="text-[11px] font-semibold uppercase tracking-[1.5px] text-sage">{label}</div>

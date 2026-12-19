@@ -12,6 +12,7 @@ import {
   confirmTransfer,
   completeTransfer,
   requestTransferDetails,
+  setTransferCanceled,
   setTransferPaid,
   setTransferProvider,
   updateTransfer,
@@ -160,7 +161,7 @@ const STATUS_LABEL: Record<string, string> = {
   need_details: "Waiting on guest details",
   confirmed: "Confirmed",
   done: "Done",
-  closed: "Closed (gone on TutCasa)",
+  closed: "Canceled",
 };
 
 /** Accepted or done rides are the ones someone owes us for. */
@@ -352,9 +353,21 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
         >
           ✏️ {editOpen ? "Close edit" : "Edit"}
         </button>
-        <button disabled={busy} onClick={() => { if (confirm("Delete this transfer from the queue? (Removes it here only.)")) run(() => deleteTransferJob(job.transfer_id)); }}
+        {active && (
+          <button disabled={busy} onClick={() => { if (confirm(`Cancel ${job.full_name}'s transfer? It leaves Accounting, the calendar and the reminders. You can put it back later.${isManual ? "" : " TutCasa is not told automatically: tell them too."}`)) run(() => setTransferCanceled(job.transfer_id, true)); }}
+            className="rounded-full border border-terracotta/50 bg-white px-3 py-1 text-[12px] font-semibold text-terracotta transition hover:border-terracotta disabled:opacity-40">
+            ✕ Cancel transfer
+          </button>
+        )}
+        {job.status === "closed" && (
+          <button disabled={busy} onClick={() => run(() => setTransferCanceled(job.transfer_id, false))}
+            className="rounded-full border border-sand bg-white px-3 py-1 text-[12px] font-semibold text-forest transition hover:border-forest disabled:opacity-40">
+            ↩ Put back
+          </button>
+        )}
+        <button disabled={busy} onClick={() => { if (confirm("Delete this transfer forever? It also disappears from Accounting and can't be undone. If the client canceled, use Cancel transfer instead.")) run(() => deleteTransferJob(job.transfer_id)); }}
           className="rounded-full border border-gray-300 px-3 py-1 text-[12px] font-semibold text-gray-500 transition hover:border-red-400 hover:text-red-600 disabled:opacity-40">
-          🗑 Delete from queue
+          🗑 Delete forever
         </button>
       </div>
 
@@ -449,7 +462,7 @@ function ManualAddForm({ partnerNames }: { partnerNames: string[] }) {
 const TABS = [
   { id: "requested", label: "Requested", statuses: ["requested", "need_details"], empty: "No transfer requests waiting — new TutCasa bookings appear here automatically." },
   { id: "upcoming", label: "Accepted / Upcoming", statuses: ["confirmed"], empty: "No upcoming transfers." },
-  { id: "completed", label: "Completed", statuses: ["done", "closed"], empty: "No completed transfers yet." },
+  { id: "completed", label: "Completed / Canceled", statuses: ["done", "closed"], empty: "No completed or canceled transfers yet." },
 ] as const;
 
 export default function TransfersClient({ initialJobs, partnerNames, openId }: { initialJobs: TransferJob[]; partnerNames: string[]; openId?: string }) {

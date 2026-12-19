@@ -1329,8 +1329,8 @@ function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; 
         <Stat label="Revenue" value={mx(t.charged)} hint={`${usd(t.charged, rate)}${groups ? ` · ${mx(t.charged / groups)} avg per group` : ""}`} />
         <Stat label="Our cost" value={mx(t.cost)} />
         <Stat label="Fees + commission" value={mx(t.fee + t.commission)} />
-        <Stat label="Profit after tax" value={mx(t.afterTax)} hint={`${usd(t.afterTax, rate)} · ${pct(t.charged ? t.afterTax / t.charged : null)} margin`} bad={t.afterTax < 0} />
-        <Stat label="After expenses" value={mx(t.afterTax - expTotal)} hint={`expenses ${mx(expTotal)}`} bad={t.afterTax - expTotal < 0} />
+        <Stat label="Profit before expenses" value={mx(t.net)} hint={`${usd(t.net, rate)} · ${pct(t.charged ? t.net / t.charged : null)} margin`} bad={t.net < 0} />
+        <Stat label="Profit after expenses" value={mx(t.afterTax - expTotal)} hint={`expenses ${mx(expTotal)}${t.tax ? ` · tax ${mx(t.tax)}` : ""}`} bad={t.afterTax - expTotal < 0} />
       </div>
 
       <Box title={`${year} month by month`}>
@@ -1386,13 +1386,26 @@ function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; 
                 <td className={tdr}>{pct(t.charged ? t.gross / t.charged : null)}</td>
                 <td className={tdr}>{pct(t.charged ? t.afterTax / t.charged : null)}</td>
               </tr>
+              <tr className="font-semibold">
+                <td className={td} colSpan={11}>Profit before expenses</td>
+                <td className={`${tdr} ${neg(t.net)}`}>{mx(t.net)}</td>
+                <td className={tdr}>{usd(t.net, rate)}</td>
+                <td className={td} colSpan={2} />
+              </tr>
+              {t.tax > 0 && (
+                <tr>
+                  <td className={td} colSpan={11}>Tax</td>
+                  <td className={`${tdr} text-terracotta`}>−{mx(t.tax)}</td>
+                  <td className={td} colSpan={3} />
+                </tr>
+              )}
               <tr>
                 <td className={td} colSpan={11}>Business expenses ({expenses.length})</td>
                 <td className={`${tdr} text-terracotta`}>−{mx(expTotal)}</td>
                 <td className={td} colSpan={3} />
               </tr>
               <tr className="font-semibold">
-                <td className={td} colSpan={11}>Profit after tax and expenses</td>
+                <td className={td} colSpan={11}>Profit after expenses{t.tax ? " and tax" : ""}</td>
                 <td className={`${tdr} ${neg(t.afterTax - expTotal)}`}>{mx(t.afterTax - expTotal)}</td>
                 <td className={tdr}>{usd(t.afterTax - expTotal, rate)}</td>
                 <td className={td} colSpan={2} />

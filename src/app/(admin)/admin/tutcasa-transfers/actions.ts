@@ -257,6 +257,24 @@ export async function requestTransferDetails(transferId: string, note: string) {
   );
 }
 
+/** Cancel (or put back) a transfer: the record stays, but only confirmed/done rides count in
+    Accounting, the calendar and the reminders. Here only: TutCasa has no "canceled" update. */
+export async function setTransferCanceled(transferId: string, canceled: boolean) {
+  if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
+  // Put back: a TutCasa job has to be confirmed again (that tells TutCasa); ours is simply on again.
+  const back = transferId.startsWith("manual-") ? "confirmed" : "requested";
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("tutcasa_transfers")
+    .update({ status: canceled ? "closed" : back, updated_at: new Date().toISOString() })
+    .eq("transfer_id", transferId)
+    .in("status", canceled ? ["requested", "need_details", "confirmed"] : ["closed"])
+    .select("transfer_id");
+  if (error || !data?.length) return { ok: false, error: "Couldn't save. Refresh the page and try again." };
+  revalidatePath("/admin/tutcasa-transfers");
+  return { ok: true };
+}
+
 /** Mark a transfer as paid (or not yet) — by TutCasa, or by the guest for our own clients. */
 export async function setTransferPaid(transferId: string, paid: boolean) {
   if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
