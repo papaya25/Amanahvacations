@@ -160,3 +160,15 @@ assert.equal(jfOn("2026-12-18").upcoming.length, 1);
 assert.equal(jfOn("2026-12-22").balance, 1150);
 assert.equal(jfOn("2026-12-18", [{ ...adjAhead[0], kind: "settlement" }]).balance, 1150);
 console.log("future corrections wait ok");
+
+// Expenses: Amanah owes whoever paid from their own pocket, never itself.
+import { OWED_PEOPLE, owedTo } from "../src/lib/accounting.ts";
+const exps = [["Maher", 100], ["Moussa", 20], ["Amanah", 7], [undefined, 5]].map(([paidBy, amount], i) => ({ id: `${i}`, date: "2026-09-01", name: "x", description: "", amount, paidBy })) as Parameters<typeof owedTo>[0];
+assert.deepEqual(OWED_PEOPLE.map((p) => owedTo(exps, p)), [100, 20]);
+console.log("expenses owed ok");
+
+// Salary note: Sep → Dec is 4 months, over a year end too, and nothing before it starts.
+import { salaryMonths } from "../src/lib/accounting.ts";
+const sal = { person: "Maher", from: "2026-09", monthly: 25000 };
+assert.deepEqual(["2026-08-31", "2026-09-01", "2026-12-19", "2027-01-02"].map((d) => salaryMonths(sal, d)), [0, 1, 4, 5]);
+console.log("salary note ok");

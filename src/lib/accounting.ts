@@ -351,14 +351,24 @@ export type Payment = {
   imported?: boolean; // from the 2026 spreadsheet → already inside the opening balance
 };
 
-export type Expense = { id: string; date: string; name: string; description: string; amount: number; receipt?: string };
+/** Who paid an expense out of pocket. Amanah itself, or a person Amanah then owes. */
+export const PAYERS = ["Amanah", "Maher", "Moussa"] as const;
+export const OWED_PEOPLE = PAYERS.filter((p) => p !== "Amanah");
+export type Expense = { id: string; date: string; name: string; description: string; amount: number; receipt?: string; paidBy?: string };
+/** What Amanah owes this person for expenses they paid themselves. */
+export const owedTo = (expenses: Expense[], person: string) => expenses.reduce((s, e) => s + (e.paidBy === person ? e.amount : 0), 0);
 
 /** Month closed with a partner: both sides agreed on the balance at the end
     of `month`. That month and everything before it are locked; the next
     month starts from `balance` (+ = they owe us). */
 export type Close = { id: string; partner: string; month: string; balance: number; agreedOn: string; note: string };
 
-export type Book = { taxRate: number; taxChanges?: TaxChange[]; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[] };
+export type Book = { taxRate: number; taxChanges?: TaxChange[]; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[]; salaries?: Salary[] };
+/** A salary written down as a NOTE only: never part of expenses, owed amounts or profit. */
+export type Salary = { person: string; from: string; monthly: number }; // from = "YYYY-MM"
+/** Months noted so far, counting the first month and the current one. */
+export const salaryMonths = (s: Salary, today: string) =>
+  Math.max(0, (Number(today.slice(0, 4)) - Number(s.from.slice(0, 4))) * 12 + Number(today.slice(5, 7)) - Number(s.from.slice(5, 7)) + 1);
 export const EMPTY_BOOK: Book = { taxRate: 0, entries: [], payments: [], expenses: [], closes: [] };
 
 /** Last day of "YYYY-MM". */
