@@ -11,6 +11,7 @@ import {
   PAYERS,
   PAYMENT_METHODS,
   owedTo,
+  expensesUsd,
   SERVICE_TYPES,
   SOURCES,
   buildBalances,
@@ -48,6 +49,9 @@ const dayLabel = (d: string) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" }) : "—";
 const today = cancunToday;
 const usd = (n: number, rate: number) => `${n < 0 ? "−" : ""}US$${Math.abs(Math.round(n / rate)).toLocaleString("en-US")}`;
+
+/** Expenses in dollars, with cents (bills charged in USD show the exact amount). */
+const expUsd = (list: Book["expenses"], rate: number) => `US$${expensesUsd(list, rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /* ── Export for the accountant: CSV (opens directly in Excel) ──────────── */
 function saveCsv(filename: string, lines: unknown[][]) {
@@ -1438,8 +1442,8 @@ function downloadExpenses(filename: string, expenses: Book["expenses"], rate: nu
   const total = expenses.reduce((s, e) => s + e.amount, 0);
   const lines: unknown[][] = [
     ["Date", "Expense", "Description", "Paid by", "Amount MXN", "Amount USD", ...OWED_PEOPLE.map((p) => `Owed to ${p}`), "Receipt"],
-    ...expenses.map((e) => [e.date, e.name, e.description, e.paidBy ?? "", e.amount, Math.round(e.amount / rate), ...OWED_PEOPLE.map((p) => owedTo([e], p) || ""), e.receipt ? "yes" : ""]),
-    ["TOTAL", "", "", "", total, Math.round(total / rate), ...OWED_PEOPLE.map((p) => owedTo(expenses, p)), ""],
+    ...expenses.map((e) => [e.date, e.name, e.description, e.paidBy ?? "", e.amount, expensesUsd([e], rate), ...OWED_PEOPLE.map((p) => owedTo([e], p) || ""), e.receipt ? "yes" : ""]),
+    ["TOTAL", "", "", "", total, expensesUsd(expenses, rate), ...OWED_PEOPLE.map((p) => owedTo(expenses, p)), ""],
   ];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
@@ -1497,7 +1501,7 @@ function PaidBack({ book }: { book: Book }) {
 function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; receiptUrls: Record<string, string> }) {
   const years = [...new Set([...book.expenses.map((e) => e.date.slice(0, 4)), today().slice(0, 4)])].sort().reverse();
   const [year, setYear] = useState(years[0]);
-  const [exp, setExp] = useState<{ date: string; name: string; description: string; amount: number; receipt?: string; paidBy: string }>({ date: today(), name: "", description: "", amount: 0, paidBy: "Amanah" });
+  const [exp, setExp] = useState<{ date: string; name: string; description: string; amount: number; usd?: number; receipt?: string; paidBy: string }>({ date: today(), name: "", description: "", amount: 0, paidBy: "Amanah" });
   const { busy, error, run } = useRun();
   const list = book.expenses.filter((e) => e.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date));
   const total = list.reduce((s, e) => s + e.amount, 0);
@@ -1516,7 +1520,7 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
           Download expenses (Excel)
         </button>
         <div className="ml-auto flex flex-wrap gap-3">
-          <Stat label={`Total ${year}`} value={mx(total)} hint={usd(total, rate)} />
+          <Stat label={`Total ${year}`} value={mx(total)} hint={expUsd(list, rate)} />
           {OWED_PEOPLE.map((p) => <Stat key={p} label={`Owed to ${p}`} value={mx(owedTo(book.expenses, p, book.repayments))} hint="paid from their own money, less paid back" />)}
         </div>
       </div>
@@ -1524,11 +1528,12 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
       <PaidBack book={book} />
 
       <Box title="Add an expense" desc="Costs that aren't tied to one client — RFC, accountant, phone, ads, website. They come off the year's profit.">
-        <div className="grid gap-2.5 sm:grid-cols-5">
+        <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           <div><span className={labelCls}>Date</span><input type="date" className={inputCls} value={exp.date} onChange={(e) => setExp({ ...exp, date: e.target.value })} /></div>
           <div><span className={labelCls}>Expense</span><input className={inputCls} value={exp.name} onChange={(e) => setExp({ ...exp, name: e.target.value })} placeholder="e.g. Accountant" /></div>
           <div><span className={labelCls}>Description</span><input className={inputCls} value={exp.description} onChange={(e) => setExp({ ...exp, description: e.target.value })} /></div>
           <div><span className={labelCls}>Amount (MXN)</span><input type="number" className={inputCls} value={exp.amount || ""} onChange={(e) => setExp({ ...exp, amount: Number(e.target.value) || 0 })} /></div>
+          <div><span className={labelCls}>USD, if billed in dollars</span><input type="number" step="0.01" className={inputCls} value={exp.usd || ""} onChange={(e) => setExp({ ...exp, usd: Number(e.target.value) || undefined })} placeholder="optional" /></div>
           <div>
             <span className={labelCls}>Paid by</span>
             <select className={inputCls} value={exp.paidBy} onChange={(e) => setExp({ ...exp, paidBy: e.target.value })}>
@@ -1582,7 +1587,7 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
                     </button>
                   </td>
                   <td className={tdr}>{mx(sum)}</td>
-                  <td className={tdr}>{usd(sum, rate)}</td>
+                  <td className={tdr}>{expUsd(inMonth, rate)}</td>
                   {OWED_PEOPLE.map((p) => <td key={p} className={tdr}>{owedTo(inMonth, p) ? mx(owedTo(inMonth, p)) : "—"}</td>)}
                   <td className={td} colSpan={2} />
                 </tr>
@@ -1604,7 +1609,7 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
                       </select>
                     </td>
                     <td className={tdr}>{mx(e.amount)}</td>
-                    <td className={`${tdr} text-sage`}>{usd(e.amount, rate)}</td>
+                    <td className={`${tdr} text-sage`}>{expUsd([e], rate)}</td>
                     {OWED_PEOPLE.map((p) => <td key={p} className={tdr}>{e.paidBy === p ? mx(e.amount) : "—"}</td>)}
                     <td className={td}>
                       {e.receipt ? (
@@ -1628,7 +1633,7 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
                 <tr className="bg-cream/60 font-semibold">
                   <td className={td} colSpan={4}>Total {year}</td>
                   <td className={tdr}>{mx(total)}</td>
-                  <td className={tdr}>{usd(total, rate)}</td>
+                  <td className={tdr}>{expUsd(list, rate)}</td>
                   {OWED_PEOPLE.map((p) => <td key={p} className={tdr}>{mx(owedTo(list, p))}</td>)}
                   <td className={td} colSpan={2} />
                 </tr>

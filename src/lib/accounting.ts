@@ -354,7 +354,9 @@ export type Payment = {
 /** Who paid an expense out of pocket. Amanah itself, or a person Amanah then owes. */
 export const PAYERS = ["Amanah", "Maher", "Moussa"] as const;
 export const OWED_PEOPLE = PAYERS.filter((p) => p !== "Amanah");
-export type Expense = { id: string; date: string; name: string; description: string; amount: number; receipt?: string; paidBy?: string };
+export type Expense = { id: string; date: string; name: string; description: string; amount: number; usd?: number; receipt?: string; paidBy?: string };
+/** Dollars for these expenses: what was really charged when the bill was in USD, else pesos at the website rate. */
+export const expensesUsd = (expenses: Expense[], rate: number) => Math.round(expenses.reduce((s, e) => s + (e.usd || e.amount / rate), 0) * 100) / 100;
 /** Money Amanah gave back to someone for expenses they had paid themselves. */
 export type Repayment = { id: string; date: string; person: string; amount: number; note: string };
 /** What Amanah owes this person: the expenses they paid, less what they were paid back (to the cent). */

@@ -162,7 +162,7 @@ assert.equal(jfOn("2026-12-18", [{ ...adjAhead[0], kind: "settlement" }]).balanc
 console.log("future corrections wait ok");
 
 // Expenses: Amanah owes whoever paid from their own pocket, never itself.
-import { OWED_PEOPLE, owedTo } from "../src/lib/accounting.ts";
+import { OWED_PEOPLE, expensesUsd, owedTo } from "../src/lib/accounting.ts";
 const exps = [["Maher", 100], ["Moussa", 20], ["Amanah", 7], [undefined, 5]].map(([paidBy, amount], i) => ({ id: `${i}`, date: "2026-09-01", name: "x", description: "", amount, paidBy })) as Parameters<typeof owedTo>[0];
 assert.deepEqual(OWED_PEOPLE.map((p) => owedTo(exps, p)), [100, 20]);
 console.log("expenses owed ok");
@@ -177,3 +177,9 @@ console.log("salary note ok");
 const back = [{ id: "r", date: "2026-12-19", person: "Maher", amount: 40.1, note: "" }];
 assert.deepEqual(OWED_PEOPLE.map((p) => owedTo(exps, p, back)), [59.9, 20]);
 console.log("paid back ok");
+
+// Dollars on expenses: the real USD bill when there is one, else pesos at the website rate.
+const bill = { id: "u", date: "2026-12-01", name: "", description: "", amount: 493.03, usd: 26.65 };
+assert.equal(expensesUsd([bill], 17), 26.65);
+assert.equal(expensesUsd([bill, { ...bill, amount: 170, usd: undefined }], 17), 36.65);
+console.log("expense dollars ok");
