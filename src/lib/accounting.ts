@@ -355,15 +355,18 @@ export type Payment = {
 export const PAYERS = ["Amanah", "Maher", "Moussa"] as const;
 export const OWED_PEOPLE = PAYERS.filter((p) => p !== "Amanah");
 export type Expense = { id: string; date: string; name: string; description: string; amount: number; receipt?: string; paidBy?: string };
-/** What Amanah owes this person for expenses they paid themselves. */
-export const owedTo = (expenses: Expense[], person: string) => expenses.reduce((s, e) => s + (e.paidBy === person ? e.amount : 0), 0);
+/** Money Amanah gave back to someone for expenses they had paid themselves. */
+export type Repayment = { id: string; date: string; person: string; amount: number; note: string };
+/** What Amanah owes this person: the expenses they paid, less what they were paid back (to the cent). */
+export const owedTo = (expenses: Expense[], person: string, repayments: Repayment[] = []) =>
+  Math.round((expenses.reduce((s, e) => s + (e.paidBy === person ? e.amount : 0), 0) - repayments.reduce((s, r) => s + (r.person === person ? r.amount : 0), 0)) * 100) / 100;
 
 /** Month closed with a partner: both sides agreed on the balance at the end
     of `month`. That month and everything before it are locked; the next
     month starts from `balance` (+ = they owe us). */
 export type Close = { id: string; partner: string; month: string; balance: number; agreedOn: string; note: string };
 
-export type Book = { taxRate: number; taxChanges?: TaxChange[]; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[]; salaries?: Salary[] };
+export type Book = { taxRate: number; taxChanges?: TaxChange[]; entries: LedgerEntry[]; payments: Payment[]; expenses: Expense[]; closes: Close[]; salaries?: Salary[]; repayments?: Repayment[] };
 /** A salary written down as a NOTE only: never part of expenses, owed amounts or profit. */
 export type Salary = { person: string; from: string; monthly: number }; // from = "YYYY-MM"
 /** Months noted so far, counting the first month and the current one. */

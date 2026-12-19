@@ -172,3 +172,8 @@ import { salaryMonths } from "../src/lib/accounting.ts";
 const sal = { person: "Maher", from: "2026-09", monthly: 25000 };
 assert.deepEqual(["2026-08-31", "2026-09-01", "2026-12-19", "2027-01-02"].map((d) => salaryMonths(sal, d)), [0, 1, 4, 5]);
 console.log("salary note ok");
+
+// Paid back: the owed amount goes down for that person only, to the cent.
+const back = [{ id: "r", date: "2026-12-19", person: "Maher", amount: 40.1, note: "" }];
+assert.deepEqual(OWED_PEOPLE.map((p) => owedTo(exps, p, back)), [59.9, 20]);
+console.log("paid back ok");

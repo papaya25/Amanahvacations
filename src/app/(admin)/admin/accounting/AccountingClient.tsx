@@ -1435,6 +1435,52 @@ function downloadExpenses(filename: string, expenses: Book["expenses"], rate: nu
   URL.revokeObjectURL(a.href);
 }
 
+/** Amanah pays Maher or Moussa back: full amount by default, or part of it. Not an expense, so profit doesn't move. */
+function PaidBack({ book }: { book: Book }) {
+  const { busy, error, run } = useRun();
+  const [f, setF] = useState<{ person: string; date: string; amount: number; note: string } | null>(null);
+  const done = [...(book.repayments ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  const owed = (p: string) => owedTo(book.expenses, p, book.repayments);
+  return (
+    <Box title="Pay back Maher and Moussa" desc="When Amanah gives them back money they spent, record it here and the owed amount goes down. It isn't a new expense, so the profit doesn't change.">
+      <div className="flex flex-wrap items-center gap-3">
+        {OWED_PEOPLE.map((p) => (
+          <button key={p} className={btnGhost} disabled={busy || !(owed(p) > 0)} onClick={() => setF({ person: p, date: today(), amount: owed(p), note: "" })}>
+            {owed(p) > 0 ? `${p} was paid back (owed ${mx(owed(p))})` : `${p}: nothing owed`}
+          </button>
+        ))}
+      </div>
+      {f && (
+        <div className="mt-3 rounded-xl bg-cream/60 p-4">
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <label><span className={labelCls}>Date</span><input type="date" className={inputCls} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+            <label><span className={labelCls}>Paid back to {f.person} (MXN)</span><input type="number" step="0.01" className={inputCls} value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) || 0 })} /></label>
+            <label><span className={labelCls}>Note</span><input className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. bank transfer" /></label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button className={btn} disabled={busy || !f.date || !(f.amount > 0) || f.amount > owed(f.person)} onClick={() => run(() => bookAdd("repayments", f), () => setF(null))}>
+              {busy ? "Saving…" : `Record: ${f.person} paid back`}
+            </button>
+            <button className={btnGhost} disabled={busy} onClick={() => setF(null)}>Cancel</button>
+            {f.amount > owed(f.person) && <span className="text-[12px] font-medium text-terracotta">Amanah only owes {f.person} {mx(owed(f.person))}.</span>}
+          </div>
+        </div>
+      )}
+      {error && <p className="mt-2 text-[12px] font-medium text-terracotta">{error}</p>}
+      {done.length > 0 && (
+        <ul className="mt-4 space-y-1.5 text-[13px] text-ink">
+          {done.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3">
+              <span>{r.date} · {r.person} was paid back <strong>{mx(r.amount)}</strong>{r.note ? ` · ${r.note}` : ""}</span>
+              <button className="text-[12px] text-sage hover:text-terracotta" disabled={busy} onClick={() => confirm("Delete this pay back? The owed amount goes up again.") && run(() => bookDelete("repayments", r.id))}>Delete</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Box>
+  );
+}
+
 function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; receiptUrls: Record<string, string> }) {
   const years = [...new Set([...book.expenses.map((e) => e.date.slice(0, 4)), today().slice(0, 4)])].sort().reverse();
   const [year, setYear] = useState(years[0]);
@@ -1442,6 +1488,10 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
   const { busy, error, run } = useRun();
   const list = book.expenses.filter((e) => e.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date));
   const total = list.reduce((s, e) => s + e.amount, 0);
+  // Newest month first; only that one starts open, the others show their total.
+  const months = [...new Set(list.map((e) => e.date.slice(0, 7)))].reverse();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isOpen = (m: string) => toggled[m] ?? m === months[0];
 
   return (
     <>
@@ -1454,9 +1504,11 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
         </button>
         <div className="ml-auto flex flex-wrap gap-3">
           <Stat label={`Total ${year}`} value={mx(total)} hint={usd(total, rate)} />
-          {OWED_PEOPLE.map((p) => <Stat key={p} label={`Owed to ${p}`} value={mx(owedTo(book.expenses, p))} hint="paid from their own money" />)}
+          {OWED_PEOPLE.map((p) => <Stat key={p} label={`Owed to ${p}`} value={mx(owedTo(book.expenses, p, book.repayments))} hint="paid from their own money, less paid back" />)}
         </div>
       </div>
+
+      <PaidBack book={book} />
 
       <Box title="Add an expense" desc="Costs that aren't tied to one client — RFC, accountant, phone, ads, website. They come off the year's profit.">
         <div className="grid gap-2.5 sm:grid-cols-5">
@@ -1495,7 +1547,7 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
         );
       })}
 
-      <Box title={`Expenses ${year}`}>
+      <Box title={`Expenses ${year}`} desc="By month, newest first. Click a month to open or close it.">
         {list.length === 0 ? (
           <p className="text-[13px] italic text-sage">No expenses recorded for {year}.</p>
         ) : (
@@ -1505,7 +1557,23 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
                 <tr>{["Date", "Expense", "Description", "Paid by", "Amount", "USD", ...OWED_PEOPLE.map((p) => `Owed to ${p}`), "Receipt", ""].map((h, i) => <th key={i} className={`${th} ${/^(Amount|USD|Owed)/.test(h) ? "text-right" : ""}`}>{h}</th>)}</tr>
               </thead>
               <tbody>
-                {list.map((e) => (
+                {months.map((m) => {
+                  const inMonth = list.filter((e) => e.date.startsWith(m));
+                  const sum = inMonth.reduce((s, e) => s + e.amount, 0);
+                  return (
+                    <Fragment key={m}>
+                <tr className="bg-cream/60 font-semibold">
+                  <td className={td} colSpan={4}>
+                    <button className="font-semibold text-forest" aria-expanded={isOpen(m)} onClick={() => setToggled({ ...toggled, [m]: !isOpen(m) })}>
+                      {isOpen(m) ? "▾" : "▸"} {monthLabel(m)} <span className="font-normal text-sage">({inMonth.length})</span>
+                    </button>
+                  </td>
+                  <td className={tdr}>{mx(sum)}</td>
+                  <td className={tdr}>{usd(sum, rate)}</td>
+                  {OWED_PEOPLE.map((p) => <td key={p} className={tdr}>{owedTo(inMonth, p) ? mx(owedTo(inMonth, p)) : "—"}</td>)}
+                  <td className={td} colSpan={2} />
+                </tr>
+                {isOpen(m) && inMonth.map((e) => (
                   <tr key={e.id}>
                     <td className={td}>{e.date}</td>
                     <td className={`${td} font-medium`}>{e.name}</td>
@@ -1539,6 +1607,9 @@ function ExpensesTab({ book, rate, receiptUrls }: { book: Book; rate: number; re
                     </td>
                   </tr>
                 ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr className="bg-cream/60 font-semibold">

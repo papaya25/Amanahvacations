@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/adminAuth.server";
 import { PROFITS_COOKIE, verifyProfitsToken } from "@/lib/adminAuth";
-import { EMPTY_BOOK, isLocked, parseStripeRef, type AcctOverrides, type Book, type Close, type Expense, type LedgerEntry, type Payment, type TaxChange } from "@/lib/accounting";
+import { EMPTY_BOOK, isLocked, owedTo, parseStripeRef, type AcctOverrides, type Book, type Close, type Expense, type LedgerEntry, type Payment, type Repayment, type TaxChange } from "@/lib/accounting";
 import { getPartners } from "@/lib/content/partners";
 
 type Res = { ok: boolean; error?: string };
@@ -34,8 +34,8 @@ async function writeBook(book: Book): Promise<Res> {
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
-type ListName = "entries" | "payments" | "expenses" | "closes";
-type ListItem = { entries: LedgerEntry; payments: Payment; expenses: Expense; closes: Close };
+type ListName = "entries" | "payments" | "expenses" | "closes" | "repayments";
+type ListItem = { entries: LedgerEntry; payments: Payment; expenses: Expense; closes: Close; repayments: Repayment };
 
 /** Payments inside a month agreed with the partner can't be added, changed or
     removed — a correction goes in as an adjustment in an open month. */
@@ -54,6 +54,12 @@ export async function bookAdd<L extends ListName>(list: L, item: Omit<ListItem[L
     if (p.kind === "adjustment" && !p.note?.trim()) return { ok: false, error: "An adjustment needs a reason (write it in Note)." };
     const locked = await lockError(book, p);
     if (locked) return { ok: false, error: locked };
+  }
+  if (list === "repayments") {
+    const r = item as Omit<Repayment, "id">;
+    const owed = owedTo(book.expenses, r.person, book.repayments);
+    if (!r.date || !(r.amount > 0)) return { ok: false, error: "Enter the date and the amount paid back." };
+    if (r.amount > owed) return { ok: false, error: `Amanah only owes ${r.person} $${owed.toLocaleString("en-US")}.` };
   }
   book[list] = [...((book[list] ?? []) as ListItem[L][]), { ...item, id: `${list[0]}-${Date.now()}` } as ListItem[L]] as never;
   return writeBook(book);
