@@ -151,3 +151,12 @@ assert.equal(providerTooSmall(enrique, 4), "");
 assert.match(providerTooSmall(enrique, 5), /at most 4/);
 assert.equal(providerTooSmall(DEFAULT_PARTNERS[2], 12), ""); // JF: no limit
 console.log("provider limits ok");
+
+// A correction dated ahead waits for its date; a payment counts at once.
+const adjAhead = [{ id: "a", date: "2026-12-22", kind: "adjustment", note: "x", amount: 1150, method: "", partner: "JF", direction: "made" }] as Parameters<typeof buildBalances>[1];
+const jfOn = (d: string, pays = adjAhead) => buildBalances([], pays, DEFAULT_PARTNERS, d).find((b) => b.name === "JF")!;
+assert.equal(jfOn("2026-12-18").balance, 0);
+assert.equal(jfOn("2026-12-18").upcoming.length, 1);
+assert.equal(jfOn("2026-12-22").balance, 1150);
+assert.equal(jfOn("2026-12-18", [{ ...adjAhead[0], kind: "settlement" }]).balance, 1150);
+console.log("future corrections wait ok");

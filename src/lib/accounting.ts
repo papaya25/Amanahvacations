@@ -454,12 +454,13 @@ export function buildBalances(
     const what = pay.kind === "commission" ? " (commission)" : "";
     add(b, pay.date, `${got ? "They paid us" : "We paid them"}${what}${pay.note ? ` — ${pay.note}` : ""}`, got ? -pay.amount : pay.amount, "payment");
   }
-  const isService = (l: BalanceLine) => l.section === "theyOwe" || l.section === "theirCost" || l.section === "commission";
+  // A service or a correction dated ahead waits for its date; only real money counts at once.
+  const waits = (l: BalanceLine) => l.section !== "payment" && l.date > today;
   const sum = (ls: BalanceLine[]) => ls.reduce((s, l) => s + l.amount, 0);
   return [...map.values()].map((b) => {
     const all = b.lines.sort((x, y) => x.date.localeCompare(y.date));
-    const lines = all.filter((l) => !(isService(l) && l.date > today));
-    const upcoming = all.filter((l) => isService(l) && l.date > today);
+    const lines = all.filter((l) => !waits(l));
+    const upcoming = all.filter(waits);
     const agreed = lastClose(closes, b.name, partners);
     // Anything that changed inside an agreed month (an edited booking…) shows
     // as drift; the agreed number stays the starting point.
