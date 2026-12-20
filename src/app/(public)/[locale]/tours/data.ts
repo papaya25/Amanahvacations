@@ -105,7 +105,7 @@ export const TOURS: Tour[] = [
     ],
   },
   {
-    key: "cozumel", name: "Cozumel Private Boat Snorkeling", sub: "El Cielo, El Cielito, Colombia & Lever Reefs",
+    key: "cozumel", name: "Cozumel Private Boat Snorkeling", sub: "El Cielo, El Cielito, Colombia & Palancar Reefs",
     dur: "Approx. 4 hours", price: 6650,
     groupPrices: { 2: 13300, 3: 13950, 4: 14850, 5: 16800, 6: 18700 },
     img: "/images/tours/cozumel.jpg",
@@ -113,7 +113,7 @@ export const TOURS: Tour[] = [
     stops: [
       ["Morning · Private Pickup", "Playa del Carmen to Cozumel", "Pickup and ferry crossing to the island."],
       ["Snorkel Stop", "El Cielo & El Cielito Reefs", "Crystal-clear shallow reefs famous for starfish."],
-      ["Snorkel Stop", "Colombia & Lever Reefs", "Vibrant coral gardens teeming with life."],
+      ["Snorkel Stop", "Colombia & Palancar Reefs", "Vibrant coral gardens teeming with life."],
       ["Onboard", "Snacks & Drinks", "Fresh ceviche, snacks and drinks on your private boat, all included."],
       ["Afterwards", "Downtown Cozumel", "A short guided tour of the island's charming downtown before the ferry back."],
       ["Return", "Back to Playa del Carmen", ""],

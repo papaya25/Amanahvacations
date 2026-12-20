@@ -116,7 +116,7 @@ const ANSWERS: Record<string, CatalogAnswers> = {
     metaDescription:
       "Snorkel El Cielo, El Cielito and Cozumel's reefs from your own private boat. Ferry from Playa del Carmen, fresh ceviche and drinks included.",
     about:
-      "On this private Cozumel snorkeling tour you take the ferry from Playa del Carmen, about 35 to 45 minutes, then board a boat reserved for your group. You snorkel at El Cielo and El Cielito, the shallow sandbanks known for starfish, and over the Colombia and Lever reefs. Ceviche, snacks and drinks are included, and the day ends with a short tour of downtown Cozumel.",
+      "On this private Cozumel snorkeling tour you take the ferry from Playa del Carmen, about 35 to 45 minutes, then board a boat reserved for your group. You snorkel at El Cielo and El Cielito, the shallow sandbanks known for starfish, and over the Colombia and Palancar reefs. Ceviche, snacks and drinks are included, and the day ends with a short tour of downtown Cozumel.",
     faqs: [
       {
         q: "What's the minimum age?",
