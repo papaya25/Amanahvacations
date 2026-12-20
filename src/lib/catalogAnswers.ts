@@ -171,7 +171,7 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:holbox-island": {
     metaTitle: "Private Holbox Day Trip from Playa del Carmen by Boat",
     metaDescription:
-      "Isla Pasión, Punta Mosquito and Holbox town in one private day trip from Playa del Carmen, with your own boat, hotel pickup, water and soft drinks on board.",
+      "Cenote Yalahau, Isla Pasión, Punta Mosquito and Holbox town in one private day trip from Playa del Carmen, with your own boat, hotel pickup, water and soft drinks on board.",
     faqs: [
       {
         q: "What time is pickup?",

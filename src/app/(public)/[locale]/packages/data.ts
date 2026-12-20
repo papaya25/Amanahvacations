@@ -43,7 +43,7 @@ export const ACTIVITIES: Activity[] = [
   { id: "yacht", name: "Private Yacht", emoji: "⛵", price: null, unit: "", inCart: false, desc: "A private yacht charter tailored to your group — pricing depends on the number of hours and type of tour you'd like." },
   { id: "siankaan", name: "Sian Ka'an", emoji: "🌿", price: 4000, unit: "/person", inCart: true, groupPrices: { 2: 8000, 3: 10100, 4: 12250, 5: 14700, 6: 16500 }, desc: "A full-day boat journey through the UNESCO-protected Sian Ka'an Biosphere Reserve — floating the ancient Maya canal, with dolphins, sea turtles and hundreds of bird species." },
   { id: "jungle-adventure", name: "Jungle Adventure", emoji: "🛺", price: 3125, unit: "/person", inCart: true, groupPrices: { 2: 6250, 3: 8950, 4: 10950, 5: 12550, 6: 14100 }, desc: "Xcaret's Xenotes tour: four different cenotes in one day, with zip lines, jumps, kayaking, swimming and a rappel into a cavern cenote. Jungle picnic and private transportation included." },
-  { id: "holbox", name: "Holbox Island", emoji: "🦩", price: 5725, unit: "/person", inCart: true, groupPrices: { 2: 11450, 3: 15000, 4: 17150, 5: 19300, 6: 21450 }, desc: "A full private-boat day on the car-free island — Isla Pasión, Punta Mosquito, rooftop views, a beachfront lunch and Holbox town by buggy taxi." },
+  { id: "holbox", name: "Holbox Island", emoji: "🦩", price: 5725, unit: "/person", inCart: true, groupPrices: { 2: 11450, 3: 15000, 4: 17150, 5: 19300, 6: 21450 }, desc: "A full private-boat day on the car-free island — Cenote Yalahau, Isla Pasión, Punta Mosquito, a beachfront lunch and Holbox town by golf cart." },
   { id: "photoshoot", name: "Photoshoot", emoji: "📸", price: null, unit: "", inCart: false, desc: "A professional photoshoot at one of the region's most beautiful locations — fully tailored to your occasion." },
   { id: "dinner", name: "Playa Night Stroll & Romantic Dinner", emoji: "🌅", price: 2975, unit: "/person", inCart: true, desc: "A one-hour stroll along Quinta Avenida, then a private romantic dinner on the beach from 7 to 9 p.m.: torches, a candlelit path, a private waiter and alcohol-free drinks. Book for two; please book at least a day ahead." },
   { id: "parasailing", name: "Parasailing", emoji: "🪂", price: 1800, unit: "/person", inCart: true, desc: "Soar above the turquoise Caribbean on a parasailing flight off Playa del Carmen — quiet, smooth and unforgettable views of the coast." },
@@ -289,7 +289,7 @@ export const PKG_DETAILS: Partial<Record<PkgId, PkgDetails>> = {
         title: "Holbox Island",
         dur: "Approximately 12 hours · Private boat",
         desc: "Holbox is what the Riviera Maya looked like before the Riviera Maya — a narrow island of sand streets and no cars, where the Caribbean meets the Gulf of Mexico in water so shallow and clear you can walk out for hundreds of metres. You travel by private transport to the ferry, then board your own boat — not a shared tour — and the day moves at your pace through the island's lagoons and sandbars, with time in the water and time simply drifting.",
-        included: "Private round-trip transportation · Private boat · Guide · Soft drinks & water · Guacamole, exotic fruits & shrimp ceviche · Rooftop bar with panoramic views · Traditional Holbox ice cream · Visit to Holbox town",
+        included: "Private round-trip transportation · Private boat · Guide · Soft drinks & water · Guacamole, exotic fruits & shrimp ceviche · Traditional Holbox ice cream · Visit to Holbox town",
       },
       {
         title: "Tulum Ruins, Cenote Dos Ojos & Akumal",
