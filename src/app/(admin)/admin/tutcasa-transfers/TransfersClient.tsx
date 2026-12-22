@@ -31,6 +31,8 @@ export type TransferFields = {
   guestPhone: string; home: string; note: string; provider: string; price: number; paymentMethod: string;
   source: string;
   collectedBy: string; // "" = automatic
+  flightTime: string;
+  driverCollects: number;
 };
 
 const BLANK: TransferFields = {
@@ -38,6 +40,8 @@ const BLANK: TransferFields = {
   babySeat: false, guestPhone: "", home: "", note: "", provider: "", price: 0, paymentMethod: "",
   source: "TutCasa",
   collectedBy: "",
+  flightTime: "",
+  driverCollects: 0,
 };
 
 function TransferForm({
@@ -79,6 +83,7 @@ function TransferForm({
         </select>
       </div>
       <div><span className={labelCls}>Flight</span><input className={inputCls} value={f.flightNumber} onChange={(e) => set("flightNumber", e.target.value)} placeholder="AM 512" /></div>
+      <div><span className={labelCls}>{f.kind === "dropoff" ? "Pickup time at hotel" : "Landing time"}</span><input className={inputCls} value={f.flightTime} onChange={(e) => set("flightTime", e.target.value)} placeholder="5:15 PM" /></div>
       <div><span className={labelCls}>Adults</span><input type="number" min={1} className={inputCls} value={f.adults === 0 ? "" : f.adults} onChange={(e) => set("adults", Number(e.target.value) || 0)} /></div>
       <div><span className={labelCls}>Kids / babies</span><input type="number" min={0} className={inputCls} value={f.kids === 0 ? "" : f.kids} onChange={(e) => set("kids", Number(e.target.value) || 0)} placeholder="0" /></div>
       {f.kids > 0 && (
@@ -128,6 +133,7 @@ function TransferForm({
         </select>
       </div>
       <div><span className={labelCls}>Price</span><input type="number" min={0} className={inputCls} value={f.price === 0 ? "" : f.price} onChange={(e) => set("price", Number(e.target.value) || 0)} placeholder="MXN" /></div>
+      <div><span className={labelCls}>Driver collects from guest</span><input type="number" min={0} className={inputCls} value={f.driverCollects === 0 ? "" : f.driverCollects} onChange={(e) => set("driverCollects", Number(e.target.value) || 0)} placeholder="MXN — empty = nothing" /></div>
       <div className="lg:col-span-2"><span className={labelCls}>Drop-off / pickup place</span><input className={inputCls} value={f.home} onChange={(e) => set("home", e.target.value)} placeholder="Hotel or villa name & area" /></div>
       <div><span className={labelCls}>Note</span><input className={inputCls} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Baby seat brand, luggage, terminal…" /></div>
       <div className="flex items-end gap-3">
@@ -246,7 +252,7 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
       </div>
 
       <div className="mt-3 grid gap-x-6 gap-y-1.5 text-[13px] text-ink/85 sm:grid-cols-2 lg:grid-cols-3">
-        <div>✈️ Flight: <strong>{job.flight_number ?? "—"}</strong></div>
+        <div>✈️ Flight: <strong>{job.flight_number ?? "—"}</strong>{job.flight_time && <span> · {job.kind === "dropoff" ? "pickup" : "lands"} <strong>{job.flight_time}</strong></span>}</div>
         <div>👥 Passengers:{" "}
           <strong>
             {job.adults != null || job.kids != null
@@ -390,6 +396,8 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
             paymentMethod: job.payment_method ?? "",
             source: sourceOf(job),
             collectedBy: job.acct?.collectedBy ?? "",
+            flightTime: job.flight_time ?? "",
+            driverCollects: Number(job.driver_collects) || 0,
           }}
           partnerNames={partnerNames}
           submitLabel="Save changes"

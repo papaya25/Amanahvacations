@@ -9,7 +9,8 @@ import PrintBar from "../[id]/PrintBar";
 
 /* Airport transfers sheet for a driver / provider → "Save as PDF" and send it.
    ?id=<transfer>  one ride · ?provider=Name  that provider's upcoming rides ·
-   nothing  every upcoming ride. Ride details only — no prices. */
+   nothing  every upcoming ride. Ride details only — no prices, except the
+   amount the driver must collect from the guest (shown only when there is one). */
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Airport transfers — Amanah Vacations", robots: { index: false, follow: false } };
@@ -66,9 +67,13 @@ export default async function TransfersPrint({ searchParams }: { searchParams: P
                 <dt className="text-sage">Guest</dt><dd className="font-semibold">{j.full_name}</dd>
                 <dt className="text-sage">Guest phone</dt><dd>{j.guest_phone ?? j.whatsapp ?? "—"}</dd>
                 <dt className="text-sage">Flight</dt><dd className="font-semibold">{j.flight_number ?? "—"}</dd>
+                <dt className="text-sage">{j.kind === "dropoff" ? "Pickup time" : "Landing time"}</dt><dd className="font-semibold">{j.flight_time ?? "To confirm"}</dd>
                 <dt className="text-sage">Passengers</dt><dd>{pax(j)}{j.baby_seat && <strong className="ml-2">· BABY SEAT</strong>}</dd>
                 <dt className="text-sage">{j.kind === "dropoff" ? "Pick up at" : "Take to"}</dt><dd>{[...new Set([j.home, j.address].filter(Boolean))].join(" — ") || "—"}</dd>
                 {!provider && <><dt className="text-sage">Provider</dt><dd>{j.provider ?? "—"}</dd></>}
+                {Number(j.driver_collects) > 0 && (
+                  <><dt className="font-bold text-terracotta">Collect from guest</dt><dd className="font-bold text-terracotta">${Number(j.driver_collects).toLocaleString("en-US")} MXN</dd></>
+                )}
                 {j.note && <><dt className="text-sage">Note</dt><dd>{j.note}</dd></>}
               </dl>
             </section>

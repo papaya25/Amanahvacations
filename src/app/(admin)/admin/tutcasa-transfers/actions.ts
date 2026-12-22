@@ -19,6 +19,10 @@ export type TransferJob = {
   full_name: string;
   travel_date: string | null;
   flight_number: string | null;
+  /** Landing time (pickup) or hotel pickup time (drop-off), free text e.g. "5:15 PM". */
+  flight_time: string | null;
+  /** MXN the driver must collect from the guest; null/0 = nothing to collect. */
+  driver_collects: number | null;
   passengers: number | null;
   adults: number | null;
   kids: number | null;
@@ -121,6 +125,8 @@ export async function updateTransfer(
     paymentMethod?: string;
     source?: string;
     collectedBy?: string; // "" = automatic (TutCasa for its jobs, otherwise Amanah)
+    flightTime?: string;
+    driverCollects?: number;
   }
 ): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
@@ -146,6 +152,8 @@ export async function updateTransfer(
       travel_date: input.travelDate,
       kind: input.kind === "dropoff" ? "dropoff" : "pickup",
       flight_number: input.flightNumber?.trim() || null,
+      flight_time: input.flightTime?.trim() || null,
+      driver_collects: input.driverCollects || null,
       adults: input.adults || null,
       kids: input.kids ?? null,
       kids_ages: input.kidsAges?.trim() || null,
@@ -207,6 +215,8 @@ export async function addManualTransfer(input: {
   paymentMethod?: string;
   source?: string;
   collectedBy?: string;
+  flightTime?: string;
+  driverCollects?: number;
 }): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
   if (!input.fullName?.trim() || !input.travelDate) {
@@ -222,6 +232,8 @@ export async function addManualTransfer(input: {
     travel_date: input.travelDate,
     kind: input.kind === "dropoff" ? "dropoff" : "pickup",
     flight_number: input.flightNumber?.trim() || null,
+      flight_time: input.flightTime?.trim() || null,
+      driver_collects: input.driverCollects || null,
     adults: input.adults || null,
     kids: input.kids ?? null,
     kids_ages: input.kidsAges?.trim() || null,
