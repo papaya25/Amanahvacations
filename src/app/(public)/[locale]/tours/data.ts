@@ -64,8 +64,8 @@ export function tourTotalFor(t: Pick<Tour, "groupPrices" | "price">, people: num
 export const TOURS: Tour[] = [
   {
     key: "akumalcenotes", name: "Akumal Sea Turtles, Snorkeling & Cenotes", sub: "Dos Ojos Cenote + Akumal Snorkeling",
-    dur: "6 hours", price: 3000,
-    groupPrices: { 2: 6000, 3: 7850, 4: 9850, 5: 11650, 6: 13300 },
+    dur: "6 hours", price: 3500,
+    groupPrices: { 2: 7000, 3: 9750, 4: 12000, 5: 13750, 6: 15000 },
     img: "/images/tours/akumalcenotes.jpg",
     desc: "Swim through the sacred chambers of Cenote Dos Ojos, then take a small boat to a spring-fed lagoon and snorkel alongside sea turtles in Akumal Bay.",
     stops: [
@@ -78,8 +78,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "tulumcenotes", name: "Tulum Ruins & Cenotes", sub: "Dos Ojos Cenote + Tulum Archaeological Site",
-    dur: "6–8 hours", price: 2650,
-    groupPrices: { 2: 5300, 3: 6850, 4: 8000, 5: 9650, 6: 11150 },
+    dur: "6–8 hours", price: 3500,
+    groupPrices: { 2: 7000, 3: 9000, 4: 10800, 5: 12500, 6: 15000 },
     img: "/images/tours/tulumcenotes.jpg",
     desc: "A private guided tour of the only Maya city built on the coast, plus a swim in Cenote Dos Ojos.",
     stops: [
@@ -92,8 +92,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "cobacenotes", name: "Coba Ruins & Jungle Cenotes", sub: "Coba Zone + Choo-Ha & Tankach-Ha",
-    dur: "Full day", price: 2850,
-    groupPrices: { 2: 5700, 3: 7300, 4: 8700, 5: 10300, 6: 12000 },
+    dur: "Full day", price: 3800,
+    groupPrices: { 2: 7600, 3: 9900, 4: 11200, 5: 11500, 6: 13200 },
     img: "/images/tours/cobacenotes.jpg",
     desc: "Climb into the jungle to Nohoch Mul, the second-tallest pyramid on the Yucatán Peninsula, then cool off in two hidden cenotes.",
     stops: [
@@ -121,8 +121,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "akumaltulum", name: "Tulum & Akumal", sub: "Dos Ojos + Tulum Ruins + Akumal Snorkeling",
-    dur: "Full day", price: 4100,
-    groupPrices: { 2: 8200, 3: 10900, 4: 13350, 5: 15900, 6: 18650 },
+    dur: "Full day", price: 4500,
+    groupPrices: { 2: 9000, 3: 10500, 4: 12000, 5: 12500, 6: 15000 },
     img: "/images/tours/akumaltulum.jpg",
     desc: "The best of both worlds — ancient ruins, a sacred cenote, and sea turtles in one action-packed day.",
     stops: [
@@ -135,8 +135,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "chichen", name: "Chichen Itza & Valladolid", sub: "New 7 Wonders + Suytun & Samulá Cenotes",
-    dur: "Full day", price: 4450,
-    groupPrices: { 2: 8900, 3: 13350, 4: 17800, 5: 22250, 6: 26700 },
+    dur: "Full day", price: 4500,
+    groupPrices: { 2: 9000, 3: 12000, 4: 14000, 5: 15000, 6: 18000 },
     img: "/images/tours/chichen.jpg",
     desc: "A wonder of the world, a colonial pueblo mágico, and two of the Yucatán's most beautiful cenotes.",
     stops: [
@@ -191,8 +191,8 @@ export const TOURS: Tour[] = [
   },
   {
     key: "holbox", name: "Holbox Island", sub: "Private Boat · Cenote Yalahau + Isla Pasión + Punta Mosquito + Holbox Town",
-    dur: "Full day (~12 hours)", price: 5725,
-    groupPrices: { 2: 11450, 3: 15000, 4: 17150, 5: 19300, 6: 21450 },
+    dur: "Full day (~12 hours)", price: 5250,
+    groupPrices: { 2: 10500, 3: 10800, 4: 12000, 5: 13500, 6: 16200 },
     img: "/images/tours/holbox.jpg",
     desc: "A car-free island of flamingos, bioluminescent water, and untouched beaches — explored by private boat, with unlimited water and soft drinks on board.",
     stops: [
