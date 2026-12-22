@@ -315,6 +315,8 @@ export const EN_DICT = {
   pkgc_from: "From",
   pkgc_per_person: "/person",
   pkgc_see_details: "See full details",
+  video_watch: "Watch video",
+  video_close: "Close",
   pkgc_total_label: "Total for your group",
   pkgc_traveler: "traveler",
   pkgc_travelers: "travelers",

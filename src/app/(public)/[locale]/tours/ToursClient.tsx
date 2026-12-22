@@ -13,11 +13,12 @@ import { useCurrency } from "@/lib/currency";
 import type { AdminTour as AdminTourInput } from "@/lib/content/tours";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { localizeHref } from "@/lib/i18n/config";
-import { slugify, tourPath } from "@/lib/catalogSlugs";
+import { slugify, tourPath, tourSlug } from "@/lib/catalogSlugs";
 import { MIN_TOUR_PEOPLE, TOURS, parseTierPrices, tourPaxOptions, tourTotalFor, type Tour, type Stop } from "./data";
 import type { Activity } from "../packages/data";
 import ActivityPicker, { activityChargeTotal } from "@/components/ActivityPicker";
 import TourParkTabs from "@/components/TourParkTabs";
+import WatchVideo from "@/components/WatchVideo";
 
 const WA_NUMBER = "529903516948";
 const EMAIL = "booking@amanahvacations.com";
@@ -269,6 +270,13 @@ export default function ToursClient({
                   <img src={t.img} alt={t.name} loading="lazy" />
                   <div className="at-badge-duration">{t.dur}</div>
                   {t.onreq && <div className="at-badge-onreq">{dict.tourc_on_request}</div>}
+                  <WatchVideo
+                    slug={tourSlug(t.key ?? t.name)}
+                    name={t.name}
+                    label={dict.video_watch}
+                    closeLabel={dict.video_close}
+                    className="absolute bottom-3 start-3"
+                  />
                 </div>
                 <div className="at-card-body">
                   <div className="at-card-name">{t.name}</div>

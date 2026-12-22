@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import Faq from "@/components/Faq";
 import Price from "@/components/Price";
+import WatchVideo from "@/components/WatchVideo";
 import { breadcrumbSchema, clip, faqSchema, pageAlternates, productOfferSchema } from "@/lib/seo";
 import { localizeMetadata } from "@/lib/i18n/metadata";
 import { translateMany } from "@/lib/i18n/translate";
@@ -130,6 +131,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
     "Ask us on WhatsApp", "Private · Family safe · Halal friendly", "On request — we arrange it personally with you.",
     "total for", "More", kind === "tour" ? "private tours" : kind === "package" ? "packages" : "parks", "View all →",
     "Home", listing.crumb, "Good to know", `${p.name} — your questions answered`, "100% private",
+    "Watch video", "Close",
   ];
   const content = [
     p.name, p.sub, p.dur, ...introEn,
@@ -143,7 +145,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   const [
     tEyebrow, tDuration, tFrom, tPerPerson, tPickup, tPrivate, tAbout, tKind, tItinerary, tDayByDay, tIncludedDay, tIncludes,
     tWeek, tGroupPrice, tPeople, tBook, tBookHint, tAsk, tTags, tOnReq, tTotalFor, tMore, tMoreKind, tViewAll,
-    tHome, tCrumb, tFaqEyebrow, tFaqHeading, tOnlyYours,
+    tHome, tCrumb, tFaqEyebrow, tFaqHeading, tOnlyYours, tWatch, tClose,
   ] = tr;
   let i = labels.length;
   const name = tr[i++];
@@ -201,6 +203,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
               {name}
             </h1>
             {sub && <p className="mt-3 max-w-[720px] text-[clamp(14px,1.2vw,17px)] leading-[1.55] text-white/85">{sub}</p>}
+            {kind === "tour" && <WatchVideo slug={p.slug} name={name} label={tWatch} closeLabel={tClose} className="mt-5" />}
           </div>
         </div>
       </section>

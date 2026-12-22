@@ -17,6 +17,16 @@ export const TOUR_SLUGS: Record<string, string> = {
   adrenaline: "playa-del-carmen-adrenaline-tour",
   "isla-contoy-national-park": "isla-contoy",
 };
+/* Tours with a film in /public/videos/tours/<slug>.mp4 — add the file, then the slug. */
+export const TOUR_VIDEOS = new Set([
+  "akumal-sea-turtles-cenotes",
+  "tulum-ruins-cenotes",
+  "tulum-akumal",
+  "chichen-itza-valladolid",
+  "coba-ruins-cenotes",
+  "cozumel-private-boat-snorkeling",
+  "playa-del-carmen-adrenaline-tour",
+]);
 export const PACKAGE_SLUGS: Record<string, string> = {
   basic: "the-basics",
   family: "family-tour",

@@ -10,6 +10,8 @@ import type { Locale } from "./config";
 
 export const OVERRIDES: Partial<Record<Locale, Record<string, string>>> = {
   fr: {
+    "Watch video": "Voir la vidéo",
+    "Close": "Fermer",
     // Adrenaline tour (parasailing is not skydiving, snorkeling is not freediving)
     "Parasailing + Jet Ski + Private Catamaran Snorkel + Lunch": "Parachute ascensionnel + Jet Ski + Snorkeling en catamaran privé + Déjeuner",
     "A morning of thrills off Playa del Carmen: a parasailing flight over the Caribbean, then 30 minutes on a jet ski, a private catamaran trip with snorkeling, and lunch to finish. Private transportation included.": "Une matinée pleine de sensations fortes au large de Playa del Carmen : un vol en parachute ascensionnel au-dessus des Caraïbes, puis 30 minutes en jet ski, une sortie en catamaran privé avec snorkeling, et un déjeuner pour terminer. Transport privé inclus.",
@@ -39,6 +41,8 @@ export const OVERRIDES: Partial<Record<Locale, Record<string, string>>> = {
     "Overnight": "1 nuit",
   },
   es: {
+    "Watch video": "Ver video",
+    "Close": "Cerrar",
     // Adrenaline tour (parasailing is not skydiving, snorkeling is not freediving)
     "Parasailing + Jet Ski + Private Catamaran Snorkel + Lunch": "Parasailing + Moto acuática + Snorkel en catamarán privado + Almuerzo",
     "A morning of thrills off Playa del Carmen: a parasailing flight over the Caribbean, then 30 minutes on a jet ski, a private catamaran trip with snorkeling, and lunch to finish. Private transportation included.": "Una mañana de emociones frente a Playa del Carmen: un vuelo en parasailing sobre el Caribe, luego 30 minutos en moto acuática, un paseo en catamarán privado con snorkel y un almuerzo para terminar. Transporte privado incluido.",
@@ -59,6 +63,8 @@ export const OVERRIDES: Partial<Record<Locale, Record<string, string>>> = {
     "Overnight": "1 noche",
   },
   ar: {
+    "Watch video": "شاهد الفيديو",
+    "Close": "إغلاق",
     // Adrenaline tour (parasailing is not skydiving, snorkeling is not freediving)
     "Parasailing + Jet Ski + Private Catamaran Snorkel + Lunch": "الطيران بالمظلة الشراعية + الدراجة المائية + السنوركل من كاتاماران خاص + الغداء",
     "A morning of thrills off Playa del Carmen: a parasailing flight over the Caribbean, then 30 minutes on a jet ski, a private catamaran trip with snorkeling, and lunch to finish. Private transportation included.": "صباح مليء بالإثارة قبالة Playa del Carmen: رحلة بالمظلة الشراعية فوق البحر الكاريبي، ثم 30 دقيقة على الدراجة المائية، ورحلة على كاتاماران خاص مع السنوركل، وغداء في الختام. النقل الخاص مشمول.",
