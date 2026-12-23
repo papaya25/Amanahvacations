@@ -14,6 +14,7 @@ import {
   type SoldLine,
 } from "./profit-data";
 import UnlockForm from "./UnlockForm";
+import ToursDone from "./ToursDone";
 import { lockProfits } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "margins", label: "Service margins" },
   { id: "sales", label: "Sales stats" },
+  { id: "tours", label: "Tours we did" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -103,6 +105,7 @@ export default async function ProfitsPage({
       {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} expenses={acct.book.expenses.filter((e) => period === "all" || e.date.startsWith(period)).reduce((s, e) => s + e.amount, 0)} />}
       {tab === "margins" && <MarginsTab />}
       {tab === "sales" && <SalesTab orders={orders} rows={rowsIn} />}
+      {tab === "tours" && <ToursDone rows={rowsIn} taxRate={bookTax(acct.book)} today={cancunToday()} />}
     </>
   );
 }
