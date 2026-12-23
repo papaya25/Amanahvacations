@@ -93,9 +93,17 @@ function isoDay(raw: string | undefined, fallback: string): string {
 const PARK_IDS = new Set(PARKS.map((p) => p.id));
 const isFeeLine = (it: CartItem) => it.title.startsWith("Card payment fee");
 const isTransferLine = (it: CartItem) => it.title === "Private Airport Transfer";
+/** Card fee or the Stripe exchange-rate gain line: money, not a service. */
+const isMoneyLine = (it: CartItem) => isFeeLine(it) || Boolean(it.meta?.fx);
+
+/** The exchange-rate gain line plus the 5% card fee charged on it (not part of "our price"). */
+function fxShare(items: CartItem[]): number {
+  const fx = items.filter((it) => it.meta?.fx).reduce((s, it) => s + (Number(it.total) || 0), 0);
+  return fx + (fx && items.some(isFeeLine) ? Math.round(fx * 0.05) : 0);
+}
 
 function serviceOf(items: CartItem[]): ServiceType {
-  const main = items.filter((it) => !isFeeLine(it));
+  const main = items.filter((it) => !isMoneyLine(it));
   if (main.some((it) => it.kind === "package" || (it.meta?.pkgId && it.meta.pkgId !== "tour"))) return "Package";
   if (main.some((it) => it.kind === "tour" || it.meta?.tour_key)) return "Tour";
   if (main.some((it) => it.meta?.activity_id && PARK_IDS.has(it.meta.activity_id))) return "Park";
@@ -271,7 +279,7 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
       const parts = (a.parts ?? []).filter((p) => p.partner && p.cost > 0);
       const provider = parts.length ? "Amanah" : a.provider ?? ours.find((it) => it.meta?.performed_by)?.meta?.performed_by ?? "";
       const providerPartner = matchPartner(provider, partners);
-      const tourItems = rest.filter((it) => !isFeeLine(it) && !isTransferLine(it));
+      const tourItems = rest.filter((it) => !isMoneyLine(it) && !isTransferLine(it));
       // From Nov 2026 the affiliate's % is on OUR COST of the tour, before that on the price.
       const commissionBase =
         date >= COMMISSION_ON_COST_FROM
@@ -285,7 +293,7 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
         people,
         service: serviceOf(rest),
         // A customized package reads "Package name — activity + activity", so it's sold as one package.
-        description: [rest.find((it) => it.meta?.custom_pkg)?.meta?.custom_pkg, rest.filter((it) => !isFeeLine(it)).map((it) => it.title).join(" + ")]
+        description: [rest.find((it) => it.meta?.custom_pkg)?.meta?.custom_pkg, rest.filter((it) => !isMoneyLine(it)).map((it) => it.title).join(" + ")]
           .filter(Boolean)
           .join(" — "),
         affiliate: affiliate?.name ?? null,
@@ -303,7 +311,7 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
               : "Amanah"),
         charged: a.charged ?? (stripeGross && !paidStays.length ? stripeGross : o.total - stayTotal - passThroughTotal),
         // Stripe charged at its own exchange rate → keep our own figure to show the difference.
-        ...(a.charged === undefined && stripeGross && !paidStays.length ? { quoted: o.total - stayTotal - passThroughTotal } : {}),
+        ...(a.charged === undefined && stripeGross && !paidStays.length ? { quoted: o.total - stayTotal - passThroughTotal - fxShare(rest) } : {}),
         cost: a.cost ?? a.frozen?.cost ?? ours.reduce((s, it) => s + (itemCost(it, costs.rows) ?? 0), 0),
         fee: orderFee,
         feeExact: Boolean(a.feeExact),

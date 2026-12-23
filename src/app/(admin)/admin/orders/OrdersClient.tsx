@@ -58,12 +58,13 @@ type Fields = {
   people: number; date: string; totalMXN: number; paymentMethod: string; cardSurcharge: boolean; stripeFee: number; stripeRef: string;
   source: string; extraActivity: string; extraActivityPrice: number; customization: string; costMXN: number;
   performedBy: string; notes: string; parts: CostPart[]; activities: Activity[]; transfers: PackageTransfer[];
+  fxGain: number; // Stripe's exchange rate gave this many extra pesos (its own line, added to the price)
 };
 
 const BLANK: Fields = {
   kind: "tour", catalogId: "", title: "", customerName: "", customerPhone: "", customerEmail: "", people: 2, date: "",
   totalMXN: 0, paymentMethod: "Cash", cardSurcharge: true, stripeFee: 0, stripeRef: "", source: "WhatsApp / direct",
-  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [], transfers: [],
+  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [], transfers: [], fxGain: 0,
 };
 
 /** "2026-10-29" or "August 26, 2026" → YYYY-MM-DD for the date input. */
@@ -79,13 +80,14 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
   const items = o.items ?? [];
   const fee = items.find((i) => i.title.startsWith("Card payment fee"));
   const extra = items.find((i) => i.id === "m2");
-  const main = items.find((i) => i !== fee && i !== extra) ?? items[0];
+  const fx = items.find((i) => i.meta?.fx);
+  const main = items.find((i) => i !== fee && i !== extra && i !== fx) ?? items[0];
   const m = (main?.meta ?? {}) as Record<string, string>;
   const kind: Kind = m.pkgId === "custom" ? "custom" : m.pkgId && m.pkgId !== "tour" ? "package" : m.activity_id ? "park" : "tour";
   const transfers: PackageTransfer[] = kind === "custom" ? items.filter((i) => i.meta?.transfer).map((i) => JSON.parse(i.meta!.transfer)) : [];
   const activities: Activity[] =
     kind === "custom"
-      ? items.filter((i) => i !== fee && !i.meta?.transfer).map((i) => ({
+      ? items.filter((i) => i !== fee && i !== fx && !i.meta?.transfer).map((i) => ({
           name: i.title, date: isoDate(i.meta?.date), price: i.total, cost: Number(i.meta?.manual_cost) || 0,
           performedBy: i.meta?.performed_by ?? "", note: i.meta?.note ?? "",
         }))
@@ -100,7 +102,7 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
     customerEmail: o.customer_email ?? "",
     people: main?.people || 1,
     date: isoDate(m.date || m.checkin),
-    totalMXN: o.total - (fee?.total ?? 0),
+    totalMXN: o.total - (fee?.total ?? 0) - (fx?.total ?? 0),
     paymentMethod: o.payment_method,
     cardSurcharge: Boolean(fee),
     stripeFee: Number(o.acct?.fee) || 0,
@@ -115,6 +117,7 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
     parts: kind === "custom" ? [] : o.acct?.parts ?? [],
     activities,
     transfers,
+    fxGain: fx?.total ?? 0,
   };
 }
 
@@ -142,7 +145,8 @@ function OrderForm({
   const setTr = (i: number, k: keyof PackageTransfer, v: string | number) =>
     setF((x) => ({ ...x, transfers: x.transfers.map((t, j) => (j === i ? { ...t, [k]: v } : t)) }));
   const isCard = f.paymentMethod === "Card" || f.paymentMethod === "Stripe";
-  const surcharge = isCard && f.cardSurcharge ? Math.round(price * 0.05) : 0;
+  const fxGain = f.paymentMethod === "Stripe" ? f.fxGain : 0;
+  const surcharge = isCard && f.cardSurcharge ? Math.round((price + fxGain) * 0.05) : 0;
   const feeEstimate = estimateFee("Stripe", price + surcharge);
   const setAct = (i: number, k: keyof Activity, v: string | number) =>
     setF((x) => ({ ...x, activities: x.activities.map((a, j) => (j === i ? { ...a, [k]: v } : a)) }));
@@ -173,7 +177,7 @@ function OrderForm({
     const title = options.find((o) => o.id === f.catalogId)?.name ?? f.title;
     const dates = [...f.activities, ...f.transfers].map((a) => a.date).filter(Boolean).sort();
     const res = await onSubmit({
-      ...f, title, stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : 0,
+      ...f, title, fxGain, stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : 0,
       ...(custom ? { totalMXN: price, date: dates[0] ?? "" } : {}),
     });
     setBusy(false);
@@ -225,7 +229,10 @@ function OrderForm({
           <div>
             <span className={labelCls}>Price (before card fee)</span>
             {custom ? (
-              <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] font-semibold text-ink">${price.toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the activities</span></div>
+              <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] font-semibold text-ink">
+                {fxGain ? <>${(price + fxGain).toLocaleString("en-US")} <span className="font-normal text-sage">· activities ${price.toLocaleString("en-US")} {fxGain > 0 ? "+" : "−"} ${Math.abs(fxGain).toLocaleString("en-US")} exchange rate</span></>
+                  : <>${price.toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the activities</span></>}
+              </div>
             ) : (
               <input type="number" min={0} className={inputCls} value={f.totalMXN === 0 ? "" : f.totalMXN} onChange={(e) => set("totalMXN", Number(e.target.value) || 0)} placeholder="MXN" />
             )}
@@ -251,7 +258,7 @@ function OrderForm({
                 Client pays +5% card fee
               </label>
               <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] text-ink">
-                {surcharge ? <>+${surcharge.toLocaleString("en-US")} → client pays <strong>${(price + surcharge).toLocaleString("en-US")}</strong></> : "No surcharge"}
+                {surcharge ? <>+${surcharge.toLocaleString("en-US")} → client pays <strong>${(price + fxGain + surcharge).toLocaleString("en-US")}</strong></> : "No surcharge"}
               </div>
               {f.paymentMethod === "Card" && surcharge > 0 && <p className="mt-1 text-[11px] text-sage">The 5% goes to the provider&apos;s card processor, not to you.</p>}
             </div>
@@ -274,8 +281,17 @@ function OrderForm({
                 <div>Stripe kept <strong>{mx(stripeInfo.fee)}</strong> · you received <strong>{mx(stripeInfo.received)}</strong></div>
                 {Math.abs(before - price) > 1 && (
                   <div className="mt-1 text-sage">
-                    Your price is {mx(price)}; Stripe&apos;s exchange rate made it {mx(before)} ({before > price ? "+" : "−"}{mx(Math.abs(before - price))}).
-                    Accounting uses what Stripe really paid, so profit stays right — keep your own prices here.
+                    Your price is {mx(price)}; Stripe&apos;s exchange rate made it {mx(before)} ({before > price ? "+" : "−"}{mx(Math.abs(before - price))}).{" "}
+                    {f.fxGain === before - price ? (
+                      <span className="font-semibold text-forest">
+                        ✓ Added as exchange-rate {f.fxGain > 0 ? "gain" : "loss"} — total matches Stripe.{" "}
+                        <button type="button" className="font-normal text-sage underline" onClick={() => set("fxGain", 0)}>Remove</button>
+                      </span>
+                    ) : (
+                      <button type="button" className="rounded-full bg-forest px-3 py-1 text-[11.5px] font-semibold text-white hover:opacity-90" onClick={() => set("fxGain", before - price)}>
+                        Add {before > price ? "+" : "−"}{mx(Math.abs(before - price))} as exchange-rate {before > price ? "gain" : "loss"}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -331,7 +347,8 @@ function OrderForm({
             <button type="button" className="font-semibold text-forest hover:underline" onClick={() => setF((x) => ({ ...x, activities: [...x.activities, { ...BLANK_ACTIVITY }] }))}>+ Add an activity</button>
             <span className="text-sage">
               Price ${price.toLocaleString("en-US")} · our cost ${customCost.toLocaleString("en-US")}
-              {surcharge > 0 && <> · client pays ${(price + surcharge).toLocaleString("en-US")} with the 5% card fee</>}
+              {fxGain !== 0 && <> · exchange-rate {fxGain > 0 ? "gain +" : "loss −"}${Math.abs(fxGain).toLocaleString("en-US")}</>}
+              {surcharge > 0 && <> · client pays ${(price + fxGain + surcharge).toLocaleString("en-US")} with the 5% card fee</>}
             </span>
           </div>
           <div className="mt-4 border-t border-sand pt-3">

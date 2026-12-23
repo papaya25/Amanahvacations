@@ -71,6 +71,7 @@ export type OrderInput = {
   cardSurcharge?: boolean; // Card / Stripe: add 5% on top for the client
   stripeFee?: number; // what Stripe kept (Accounting)
   stripeRef?: string; // Stripe payment id or link → exact fee + MXN received
+  fxGain?: number; // Stripe: extra pesos from Stripe's exchange rate vs our quote (added to the price)
   source?: string; // where the client came from — an affiliate name earns commission
   extraActivity?: string; // another activity added to the tour
   extraActivityPrice?: number; // MXN, part of the total charged
@@ -159,6 +160,22 @@ async function finishOrder(
      - "Card" = the provider's own terminal → the 5% goes to the provider's
        card processor, not to us (its cost equals the fee, so it nets to zero).
      - "Stripe" = our account → the 5% is ours; Stripe's own fee is a cost. */
+  // Stripe converted the client's dollars at a better (or worse) rate than our quote:
+  // the difference is its own line, so our prices stay as quoted and the total matches Stripe.
+  const fx = input.paymentMethod === "Stripe" ? Math.round(Number(input.fxGain) || 0) : 0;
+  if (fx) {
+    items.push({
+      id: "fx",
+      kind: "activity",
+      title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss",
+      subtitle: "Stripe's exchange rate vs our quote",
+      details: [`Prices quoted $${total.toLocaleString("en-US")} MXN`],
+      total: fx,
+      people,
+      meta: { date, currency: "MXN", manual_cost: "0", fx: "1" },
+    });
+    total += fx;
+  }
   const isCard = input.paymentMethod === "Card" || input.paymentMethod === "Stripe";
   const cardFee = isCard && input.cardSurcharge !== false ? Math.round((total * CARD_FEE_PCT) / 100) : 0;
   if (cardFee > 0) {
