@@ -26,6 +26,7 @@ export const TOUR_VIDEOS = new Set([
   "coba-ruins-cenotes",
   "cozumel-private-boat-snorkeling",
   "playa-del-carmen-adrenaline-tour",
+  "holbox-island",
 ]);
 export const PACKAGE_SLUGS: Record<string, string> = {
   basic: "the-basics",
