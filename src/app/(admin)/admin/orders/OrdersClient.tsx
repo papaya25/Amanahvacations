@@ -6,6 +6,7 @@ import { createFromOrder } from "../invoices/actions";
 import { PageHead } from "../AdminUI";
 import { createManualOrder, lookupStripePayment, updateOrder, updateOrderStatus, type PackageTransfer } from "./actions";
 import { ORDER_STATUSES, type AdminOrder } from "./types";
+import { readInvoice, type InvoiceFill } from "./readInvoice";
 import { PAYMENT_METHODS, SOURCES, estimateFee, parseStripeRef, type CostPart } from "@/lib/accounting";
 
 const fmtMXN = (n: number) => `$${n.toLocaleString("en-US")} MXN`;
@@ -32,7 +33,7 @@ type CatalogOption = { id: string; name: string };
 /** Customized-package suggestion: price / cost by group size (index 0 = 1 person … 9 = 10). */
 export type ActivityPick = { name: string; price: (number | null)[]; cost: (number | null)[] };
 type PartnerOption = { name: string; affiliate: boolean; provider: boolean };
-type Catalogs = { tour: CatalogOption[]; package: CatalogOption[]; park: CatalogOption[]; activities: ActivityPick[] };
+type Catalogs = { tour: CatalogOption[]; package: CatalogOption[]; park: CatalogOption[]; activities: ActivityPick[]; invoices: CatalogOption[] };
 type Kind = "tour" | "package" | "park" | "custom";
 const KIND_LABEL: Record<Kind, string> = { tour: "tour", package: "package", park: "park", custom: "package" };
 type Activity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
@@ -123,6 +124,84 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
   };
 }
 
+/** Invoice read by the AI → a customized package: its activities (our cost filled
+    when the name is one of ours), transfers, client, and our exchange rate (MXN ÷ USD). */
+function applyFill(p: Fields, fill: InvoiceFill, catalog: ActivityPick[]): Fields {
+  const people = Math.max(1, Math.round(fill.people) || p.people || 1);
+  const n = Math.min(people, 10) - 1;
+  const activities: Activity[] = fill.activities.map((a) => ({
+    ...BLANK_ACTIVITY, name: a.name, date: a.date, price: Math.round(a.price) || 0,
+    cost: catalog.find((c) => c.name.toLowerCase() === a.name.toLowerCase())?.cost[n] ?? 0,
+  }));
+  const transfers: PackageTransfer[] = fill.transfers.map((t) => ({ ...BLANK_TRANSFER, ...t, price: Math.round(t.price) || 0 }));
+  // Invoice shows only a total: it goes on the first line (split it between the lines if you want).
+  // A dollars-only invoice is converted at our exchange rate.
+  const lines = [...activities, ...transfers];
+  const totalMXN = fill.totalMXN > 0 ? fill.totalMXN : fill.subtotalUSD > 0 && p.fxRate > 0 ? fill.subtotalUSD * p.fxRate : 0;
+  if (lines.length && !lines.some((l) => l.price) && totalMXN > 0) lines[0].price = Math.round(totalMXN);
+  const price = lines.reduce((s, a) => s + a.price, 0);
+  const quote = price + (fill.cardFeeIncluded ? Math.round(price * 0.05) : 0);
+  return {
+    ...p, kind: "custom", catalogId: "", title: fill.packageName || p.title,
+    customerName: fill.customerName || p.customerName, customerPhone: fill.customerPhone || p.customerPhone,
+    customerEmail: fill.customerEmail || p.customerEmail, people, cardSurcharge: fill.cardFeeIncluded,
+    paymentMethod: fill.cardFeeIncluded && fill.totalUSD > 0 ? "Stripe" : p.paymentMethod,
+    activities: activities.length ? activities : [{ ...BLANK_ACTIVITY }], transfers,
+    fxRate: !p.fxRate && fill.totalUSD > 0 && quote > 0 ? Math.round((quote / fill.totalUSD) * 100) / 100 : p.fxRate,
+    notes: [p.notes, fill.notes].filter(Boolean).join(" · "),
+  };
+}
+
+function FillFromInvoice({ catalogs, rate, setRate, onFill }: { catalogs: Catalogs; rate: number; setRate: (n: number) => void; onFill: (fill: InvoiceFill) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const run = async (input: Parameters<typeof readInvoice>[0]) => {
+    setBusy(true);
+    setMsg("");
+    const res = await readInvoice({ ...input, catalog: catalogs.activities.map((c) => c.name) });
+    setBusy(false);
+    if (!res.ok) return setMsg(res.error);
+    onFill(res.fill);
+    const f = res.fill;
+    setMsg(
+      !f.totalMXN && f.subtotalUSD && !rate
+        ? `Filled — the invoice is in dollars (${f.subtotalUSD} USD before the card fee): type your exchange rate and read it again to get the pesos.`
+        : "✓ Filled from the invoice — check the prices, then add our costs and drivers.",
+    );
+  };
+  const pickFile = (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 7 * 1024 * 1024) return setMsg("That file is too big (7 MB max).");
+    const r = new FileReader();
+    r.onload = () => run({ file: String(r.result).split(",")[1], mediaType: file.type });
+    r.readAsDataURL(file);
+  };
+  return (
+    <div className="sm:col-span-2 lg:col-span-4 rounded-xl border border-gold/40 bg-gold/5 p-3">
+      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[1.2px] text-[#8a6a1e]">Fill from an invoice</span>
+      <div className="flex flex-wrap items-center gap-3 text-[12.5px]">
+        <label className="flex items-center gap-1.5 text-sage">
+          Our exchange rate
+          <input type="number" min={0} step="0.01" className="w-[80px] rounded-full border-[1.5px] border-sand bg-white px-3 py-1.5 text-ink" value={rate || ""} onChange={(e) => setRate(Number(e.target.value) || 0)} placeholder="17.5" />
+        </label>
+        <label className={`cursor-pointer rounded-full border-[1.5px] border-forest px-4 py-1.5 font-semibold text-forest hover:bg-forest hover:text-white ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          Upload PDF or photo
+          <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        {catalogs.invoices.length > 0 && (
+          <select disabled={busy} className="rounded-full border-[1.5px] border-sand bg-white px-3 py-1.5 text-ink" value="" onChange={(e) => e.target.value && run({ docId: e.target.value })}>
+            <option value="">…or one made on the website</option>
+            {catalogs.invoices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        )}
+        {busy && <span className="text-sage">Reading the invoice… (10–20 seconds)</span>}
+        {msg && <span className={msg.startsWith("✓") ? "text-forest" : "text-terracotta"}>{msg}</span>}
+      </div>
+      <p className="mt-1 text-[11px] text-sage">Type your exchange rate (for invoices in dollars), then upload. The AI fills the client, people, activities with dates and prices, and airport transfers. Then paste the Stripe ID and add our costs and drivers.</p>
+    </div>
+  );
+}
+
 /** One form for "add a booking" and "edit". `limited` = website order: its
     paid items and price are fixed; only customer and accounting info change. */
 function OrderForm({
@@ -191,6 +270,7 @@ function OrderForm({
 
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {!limited && <FillFromInvoice catalogs={catalogs} rate={f.fxRate} setRate={(n) => set("fxRate", n)} onFill={(fill) => setF((p) => applyFill(p, fill, catalogs.activities))} />}
       {!limited && (
         <>
           <div>
@@ -490,7 +570,7 @@ function ManualOrderForm({ catalogs, partners }: { catalogs: Catalogs; partners:
   );
 }
 
-export default function OrdersClient({ initial, openId, tourOptions, packageOptions, parkOptions, activityCatalog, partners }: { initial: AdminOrder[]; openId?: string; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; activityCatalog: ActivityPick[]; partners: PartnerOption[] }) {
+export default function OrdersClient({ initial, openId, tourOptions, packageOptions, parkOptions, activityCatalog, invoiceOptions = [], partners }: { initial: AdminOrder[]; openId?: string; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; activityCatalog: ActivityPick[]; invoiceOptions?: CatalogOption[]; partners: PartnerOption[] }) {
   const [orders, setOrders] = useState(initial);
   // Arriving from the calendar or an email (?open=ID): that booking opens and scrolls into view.
   const [open, setOpen] = useState<string | null>(openId ?? null);
@@ -499,7 +579,7 @@ export default function OrdersClient({ initial, openId, tourOptions, packageOpti
   }, [openId]);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions, activities: activityCatalog };
+  const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions, activities: activityCatalog, invoices: invoiceOptions };
 
   const setStatus = async (id: string, status: string) => {
     setBusy(id);

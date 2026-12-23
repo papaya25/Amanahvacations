@@ -1,5 +1,7 @@
 import { listOrders } from "./actions";
 import OrdersClient from "./OrdersClient";
+import { listDocuments } from "../invoices/actions";
+import { folioLabel } from "@/lib/invoiceDoc";
 import { getSavedTours } from "@/lib/content/tours";
 import { getAllPackages } from "@/lib/content/packages";
 import { TOURS, parseTierPrices, tourTotalFor } from "@/app/(public)/[locale]/tours/data";
@@ -15,13 +17,14 @@ export const dynamic = "force-dynamic";
 
 export default async function OrdersAdminPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const { open } = await searchParams;
-  const [orders, tours, packages, partners, addons, costs] = await Promise.all([
+  const [orders, tours, packages, partners, addons, costs, docs] = await Promise.all([
     listOrders(),
     getSavedTours(),
     getAllPackages(),
     getPartners(),
     getSavedAddons(),
     getCosts(),
+    listDocuments(),
   ]);
   // Pickers for the manual-order form: id/key + display name.
   const tourOptions = (tours ?? TOURS.filter((t) => t.key).map((t) => ({ key: t.key!, name: t.name })))
@@ -63,6 +66,7 @@ export default async function OrdersAdminPage({ searchParams }: { searchParams: 
       packageOptions={packageOptions}
       parkOptions={parkOptions}
       activityCatalog={activityCatalog}
+      invoiceOptions={docs.map((d) => ({ id: d.id, name: [folioLabel(d.folio) || (d.kind === "quote" ? "Quote" : "Draft"), d.data.client, d.data.service].filter(Boolean).join(" · ") }))}
       partners={partners.map((p) => ({ name: p.name, affiliate: p.affiliate, provider: p.provider }))}
     />
   );
