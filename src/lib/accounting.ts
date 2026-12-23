@@ -227,6 +227,10 @@ export type AcctRow = {
   stripeRef: string;
   parts?: CostPart[]; // when set, these partners are owed their part (not `provider` the whole cost)
   paidOn?: string; // day the money reached us, when known (website orders) — for cash flow
+  /** Stripe orders: what the client paid at OUR exchange rate (our price + 5% card
+      fee). `charged` is what Stripe really charged in pesos, so charged − quoted
+      = the exchange-rate gain (or loss). */
+  quoted?: number;
 };
 
 /** Today in Playa del Carmen (UTC−5 all year) — "has it happened yet?". */

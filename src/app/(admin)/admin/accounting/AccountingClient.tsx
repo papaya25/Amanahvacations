@@ -477,6 +477,28 @@ function PartnerDatalist({ id, partners }: { id: string; partners: Partner[] }) 
   );
 }
 
+/** Stripe order: from our price to the pesos that reached the bank, line by line. */
+function StripeBreakdown({ row }: { row: AcctRow }) {
+  const quoted = row.quoted ?? 0;
+  const fx = row.charged - quoted;
+  const line = (label: string, v: string, strong = false) => (
+    <div className="flex justify-between gap-6">
+      <span className={strong ? "font-semibold text-ink" : "text-sage"}>{label}</span>
+      <span className={strong ? "font-semibold text-ink" : "text-ink"}>{v}</span>
+    </div>
+  );
+  return (
+    <div className="mb-3 max-w-md rounded-xl border border-forest/30 bg-forest/5 px-4 py-3 text-[12.5px] leading-[1.8]">
+      <div className="mb-1 font-semibold text-forest">Stripe payment, step by step</div>
+      {line("Client paid at your exchange rate (incl. 5% card fee)", mx(quoted))}
+      {line(`Exchange-rate ${fx >= 0 ? "gain" : "loss"} (Stripe's rate)`, `${fx >= 0 ? "+" : "−"}${mx(Math.abs(fx))}`)}
+      {line("= Stripe charged", mx(row.charged), true)}
+      {line(`Stripe's fee${row.feeExact ? "" : " (estimate)"}`, `−${mx(row.fee)}`)}
+      {line("= You received", mx(row.charged - row.fee), true)}
+    </div>
+  );
+}
+
 /** Edit one row. Sends only what changed; for entries the whole line is editable. */
 function RowEditor({ row, partners, onDone }: { row: AcctRow; partners: Partner[]; onDone: () => void }) {
   const isEntry = row.key.startsWith("e:");
@@ -505,6 +527,7 @@ function RowEditor({ row, partners, onDone }: { row: AcctRow; partners: Partner[
   return (
     <div>
       <PartnerDatalist id={listId} partners={partners} />
+      {row.quoted !== undefined && <StripeBreakdown row={row} />}
       <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {isEntry && (
           <>
@@ -1282,6 +1305,8 @@ function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; 
   const expenses = book.expenses.filter((e) => e.date.startsWith(year)).sort((a, b) => a.date.localeCompare(b.date));
   const expTotal = expenses.reduce((s, e) => s + e.amount, 0);
   const sold = salesSummary(yr, today()); // same counting as the dashboard and Profits
+  const fxRows = yr.filter((r) => r.quoted !== undefined);
+  const fxGain = fxRows.reduce((s, r) => s + r.charged - (r.quoted ?? 0), 0);
   const groups = sold.customers;
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 
@@ -1336,6 +1361,13 @@ function YearTab({ rows, book, partners, rate }: { rows: AcctRow[]; book: Book; 
         <Stat label="Profit before expenses" value={mx(t.net)} hint={`${usd(t.net, rate)} · ${pct(t.charged ? t.net / t.charged : null)} margin`} bad={t.net < 0} />
         <Stat label="Profit after expenses" value={mx(t.afterTax - expTotal)} hint={`expenses ${mx(expTotal)}${t.tax ? ` · tax ${mx(t.tax)}` : ""}`} bad={t.afterTax - expTotal < 0} />
       </div>
+      {fxRows.length > 0 && (
+        <p className="-mt-2 mb-5 text-[12.5px] text-sage">
+          Exchange-rate {fxGain >= 0 ? "gain" : "loss"} on Stripe payments in {year}:{" "}
+          <strong className={fxGain >= 0 ? "text-forest" : "text-terracotta"}>{fxGain >= 0 ? "+" : "−"}{mx(Math.abs(fxGain))}</strong>{" "}
+          on {fxRows.length} payment{fxRows.length !== 1 ? "s" : ""} — already inside Revenue (Stripe converts at its own rate, you quote at yours).
+        </p>
+      )}
 
       <Box title={`${year} month by month`}>
         <div className="overflow-x-auto">

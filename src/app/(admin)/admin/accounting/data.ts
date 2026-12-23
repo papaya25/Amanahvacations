@@ -302,6 +302,8 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
               ? providerPartner.name
               : "Amanah"),
         charged: a.charged ?? (stripeGross && !paidStays.length ? stripeGross : o.total - stayTotal - passThroughTotal),
+        // Stripe charged at its own exchange rate → keep our own figure to show the difference.
+        ...(a.charged === undefined && stripeGross && !paidStays.length ? { quoted: o.total - stayTotal - passThroughTotal } : {}),
         cost: a.cost ?? a.frozen?.cost ?? ours.reduce((s, it) => s + (itemCost(it, costs.rows) ?? 0), 0),
         fee: orderFee,
         feeExact: Boolean(a.feeExact),
