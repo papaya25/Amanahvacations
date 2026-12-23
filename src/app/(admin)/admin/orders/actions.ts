@@ -44,6 +44,8 @@ export async function updateOrderStatus(
    sale already happened offline. The same builder powers "Edit". */
 
 const CARD_FEE_PCT = 5;
+/** Paid in dollars: exchange rate, its gain/loss and fees apply. */
+const USD_METHODS = ["Stripe", "PayPal", "Wise", "Bank transfer"];
 
 /** One activity inside a customized package (its own date, price, cost, provider). */
 export type CustomActivity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
@@ -72,7 +74,8 @@ export type OrderInput = {
   stripeFee?: number; // what Stripe kept (Accounting)
   stripeRef?: string; // Stripe payment id or link → exact fee + MXN received
   fxRate?: number; // Stripe: MXN per USD we used to quote the client
-  fxGain?: number; // Stripe: what Stripe charged minus our quote (price + 5%) — its own line
+  fxGain?: number; // paid in USD: pesos it became minus our quote (price + 5%) — its own line
+  bankFee?: number; // paid in USD: fee to move the money to our Mexican bank
   source?: string; // where the client came from — an affiliate name earns commission
   extraActivity?: string; // another activity added to the tour
   extraActivityPrice?: number; // MXN, part of the total charged
@@ -177,10 +180,11 @@ async function finishOrder(
     });
   }
 
-  // Stripe converted the client's dollars at its own rate, not the one we quoted at:
+  // Stripe / Wise / the bank converted the client's dollars at their own rate, not the one we quoted at:
   // the difference is its own line after the card fee, so our prices and the 5% stay as
   // quoted and the total equals what Stripe charged.
-  const fx = input.paymentMethod === "Stripe" ? Math.round(Number(input.fxGain) || 0) : 0;
+  const usdPay = USD_METHODS.includes(input.paymentMethod ?? "");
+  const fx = usdPay ? Math.round(Number(input.fxGain) || 0) : 0;
   if (fx) {
     items.push({
       id: "fx",
@@ -198,11 +202,13 @@ async function finishOrder(
   const source = input.source?.trim() || "WhatsApp / direct";
   const affiliate = matchPartner(source, await getPartners());
   const acct: Record<string, unknown> = { source };
-  if (input.paymentMethod === "Stripe" && (input.stripeFee ?? 0) > 0) acct.fee = Math.round(input.stripeFee!);
+  // Stripe's fee — or Wise's / PayPal's / the bank's for those payments.
+  if (usdPay && (input.stripeFee ?? 0) > 0) acct.fee = Math.round(input.stripeFee!);
+  if (usdPay && (input.bankFee ?? 0) > 0) acct.bankFee = Math.round(input.bankFee!);
   const ref = input.paymentMethod === "Stripe" ? parseStripeRef(input.stripeRef) : "";
   if (ref) acct.stripeRef = ref;
   if (parts.length) acct.parts = parts;
-  if (input.paymentMethod === "Stripe" && Number(input.fxRate) > 0) acct.fxRate = Number(input.fxRate);
+  if (usdPay && Number(input.fxRate) > 0) acct.fxRate = Number(input.fxRate);
   return { items, total: total + cardFee + fx, referrer: affiliate?.affiliate ? affiliate.id : null, acct };
 }
 
@@ -400,7 +406,7 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
     if ("error" in built) return { ok: false, error: built.error };
     // The form now owns price, cost, provider and fee: drop older overrides.
     // …and the frozen accounting snapshot, so the edited booking re-freezes with its new numbers.
-    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, fxRate: _fr, ...rest } = prevAcct;
+    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, fxRate: _fr, bankFee: _bf, ...rest } = prevAcct;
     patch = {
       ...customer,
       items: built.items,

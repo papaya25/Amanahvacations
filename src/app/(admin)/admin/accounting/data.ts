@@ -257,7 +257,9 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
     const stayTotal = items.filter((it) => it.kind === "stay").reduce((s, it) => s + (Number(it.total) || 0), 0);
     // Pesos Stripe really charged (its exchange rate, not ours); older syncs saved only net + fee.
     const stripeGross = a.received ?? (a.feeExact && a.net ? a.net + (a.fee ?? 0) : 0);
-    const orderFee = a.fee ?? (paidOnline(o) ? estimateFee(method, o.total) : 0);
+    // + the fee to move dollars to our Mexican bank (typed on the order).
+    // ponytail: a fee typed later in Accounting replaces a.fee only; bankFee still adds on top.
+    const orderFee = (a.fee ?? (paidOnline(o) ? estimateFee(method, o.total) : 0)) + (Number((a as { bankFee?: number }).bankFee) || 0);
     const common = {
       name: o.customer_name,
       phone: o.customer_whatsapp,

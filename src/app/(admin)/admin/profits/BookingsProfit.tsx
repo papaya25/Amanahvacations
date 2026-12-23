@@ -42,7 +42,7 @@ function packageLines(b: Booking, orders: Map<string, OrderRow>): { lines: Line[
   const diff = b.charged - base - (feeOurs ? fee : 0);
   // Website Stripe orders: Stripe's exchange rate gave more (or fewer) pesos than the prices.
   if (Math.abs(diff) >= 1) extra.push({ date: "", title: diff > 0 ? "Exchange-rate gain (Stripe)" : "Exchange-rate loss (Stripe)", provider: "", price: diff, cost: 0 });
-  if (b.fee) extra.push({ date: "", title: "Stripe / card fees", provider: "", price: -b.fee, cost: 0 });
+  if (b.fee) extra.push({ date: "", title: "Fees (card, Stripe, Wise, bank)", provider: "", price: -b.fee, cost: 0 });
   if (b.commission) extra.push({ date: "", title: "Commission", provider: "", price: -b.commission, cost: 0 });
   return { lines, extra };
 }
