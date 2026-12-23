@@ -213,7 +213,7 @@ async function MarginsTab() {
   const avgMargin =
     priced.length > 0
       ? Math.round(
-          (priced.reduce((s, r) => s + (r.price! - r.cost!) / r.price!, 0) / priced.length) * 100
+          (priced.reduce((s, r) => s + (r.price! - r.cost!) / r.cost!, 0) / priced.length) * 100
         )
       : null;
   const missingCosts = rows.filter((r) => r.price !== null && r.cost === null).length;
@@ -274,7 +274,8 @@ async function MarginsTab() {
 function MarginTr({ r }: { r: MarginRow }) {
   const per = ` / ${r.unit}`;
   const profit = r.price !== null && r.cost !== null ? r.price - r.cost : null;
-  const margin = profit !== null && r.price ? Math.round((profit / r.price) * 100) : null;
+  // Margin = profit ÷ provider price (Maher's rule), not ÷ our price.
+  const margin = profit !== null && r.cost ? Math.round((profit / r.cost) * 100) : null;
   const marginColor =
     margin === null ? "text-sage" : margin < 0 ? "text-terracotta" : margin < 20 ? "text-[#b8860b]" : "text-forest";
   return (
