@@ -105,7 +105,7 @@ export default async function ProfitsPage({
       {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} expenses={acct.book.expenses.filter((e) => period === "all" || e.date.startsWith(period)).reduce((s, e) => s + e.amount, 0)} />}
       {tab === "margins" && <MarginsTab />}
       {tab === "sales" && <SalesTab orders={orders} rows={rowsIn} />}
-      {tab === "tours" && <BookingsProfit rows={rowsIn} taxRate={bookTax(acct.book)} today={cancunToday()} period={period} kind={k} />}
+      {tab === "tours" && <BookingsProfit rows={rowsIn} orders={orders} taxRate={bookTax(acct.book)} today={cancunToday()} period={period} kind={k} />}
     </>
   );
 }

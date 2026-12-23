@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtMXN } from "../dashboard-data";
+import { fmtMXN, type OrderRow } from "../dashboard-data";
 import { rowMath, SALE_CATEGORIES, type AcctRow, type SaleCategory, type Tax } from "@/lib/accounting";
 
 /* Profits → "Profit per booking": every service we did, one sub-tab per type
@@ -10,7 +10,42 @@ import { rowMath, SALE_CATEGORIES, type AcctRow, type SaleCategory, type Tax } f
    provider price (Maher's rule), not ÷ our price. */
 
 type Money = { charged: number; cost: number; commission: number; fee: number; profit: number };
-type Booking = Money & { date: string; name: string; what: string; people: number };
+type Booking = Money & { date: string; name: string; what: string; people: number; orderIds: string[] };
+/** One line of a package's breakdown. cost null = not known per activity. */
+type Line = { date: string; title: string; provider: string; price: number; cost: number | null };
+
+/* A package, activity by activity: each line's price, cost, profit and margin,
+   then the money lines (exchange-rate gain, card fee charged) and what came off
+   the whole booking (Stripe fee, commission) — adding up to the booking's profit. */
+function packageLines(b: Booking, orders: Map<string, OrderRow>): { lines: Line[]; extra: Line[] } {
+  const items = b.orderIds.flatMap((id) => orders.get(id)?.items ?? []).filter((it) => it.kind !== "stay");
+  const isFee = (t: string) => t.startsWith("Card payment fee");
+  const services = items.filter((it) => !isFee(it.title) && !it.meta?.fx);
+  const lines: Line[] = services.map((it) => ({
+    date: it.meta?.date || it.meta?.checkin || "",
+    title: it.title,
+    provider: it.meta?.performed_by ?? "",
+    price: Number(it.total) || 0,
+    cost: it.meta?.manual_cost != null ? Number(it.meta.manual_cost) || 0 : null,
+  }));
+  if (lines.length === 1 && lines[0].cost === null) lines[0].cost = b.cost;
+  const extra: Line[] = [];
+  const known = lines.reduce((t, l) => t + (l.cost ?? 0), 0);
+  if (Math.abs(b.cost - known) >= 1) extra.push({ date: "", title: "Other costs (whole package)", provider: "", price: 0, cost: b.cost - known });
+  const fx = items.filter((it) => it.meta?.fx).reduce((t, it) => t + (Number(it.total) || 0), 0);
+  if (fx) extra.push({ date: "", title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss", provider: "", price: fx, cost: 0 });
+  const base = lines.reduce((t, l) => t + l.price, 0) + fx;
+  const fee = items.filter((it) => isFee(it.title)).reduce((t, it) => t + (Number(it.total) || 0), 0);
+  // Card fee is ours only when we charged it (Stripe); on a provider's terminal it isn't in "we charged".
+  const feeOurs = fee > 0 && Math.abs(b.charged - base - fee) < Math.abs(b.charged - base);
+  if (feeOurs) extra.push({ date: "", title: "Card fee charged (5%)", provider: "", price: fee, cost: 0 });
+  const diff = b.charged - base - (feeOurs ? fee : 0);
+  // Website Stripe orders: Stripe's exchange rate gave more (or fewer) pesos than the prices.
+  if (Math.abs(diff) >= 1) extra.push({ date: "", title: diff > 0 ? "Exchange-rate gain (Stripe)" : "Exchange-rate loss (Stripe)", provider: "", price: diff, cost: 0 });
+  if (b.fee) extra.push({ date: "", title: "Stripe / card fees", provider: "", price: -b.fee, cost: 0 });
+  if (b.commission) extra.push({ date: "", title: "Commission", provider: "", price: -b.commission, cost: 0 });
+  return { lines, extra };
+}
 
 const TITLES: Record<SaleCategory, string> = {
   Package: "Packages", Tour: "Tours", Park: "Parks", Transfer: "Airport transfers", Stay: "Stays", Activity: "Activities", Other: "Other services",
@@ -26,8 +61,10 @@ const th = "px-4 py-2.5 font-semibold";
 const td = "px-4 py-2.5";
 const neg = (n: number) => (n < 0 ? "text-terracotta" : "text-forest");
 const minus = (n: number) => (n ? `−${fmtMXN(n)}` : "—");
+const signed = (n: number) => (n < 0 ? `−${fmtMXN(-n)}` : fmtMXN(n));
 
-export default function BookingsProfit({ rows, taxRate, today, period, kind }: { rows: AcctRow[]; taxRate: Tax; today: string; period: string; kind?: string }) {
+export default function BookingsProfit({ rows, orders, taxRate, today, period, kind }: { rows: AcctRow[]; orders: OrderRow[]; taxRate: Tax; today: string; period: string; kind?: string }) {
+  const orderById = new Map(orders.map((o) => [o.id, o]));
   const groups = new Map<string, AcctRow[]>();
   for (const r of rows) {
     if (!r.charged && r.service === "Other") continue; // corrections, not sales
@@ -45,6 +82,7 @@ export default function BookingsProfit({ rows, taxRate, today, period, kind }: {
       name: main.name,
       what: isTransfer(main.service) ? main.service : (main.description || main.service).split(" — ")[0].trim(),
       people: Math.max(...g.map((r) => r.people || 0)),
+      orderIds: [...new Set(g.filter((r) => r.key.startsWith("o:")).map((r) => r.key.slice(2).split("#")[0]))],
       charged: g.reduce((s, r) => s + r.charged, 0),
       cost: g.reduce((s, r) => s + r.cost, 0),
       commission: g.reduce((s, r) => s + r.commission, 0),
@@ -117,15 +155,22 @@ export default function BookingsProfit({ rows, taxRate, today, period, kind }: {
                         {money(sum(byCat.get(c)!))}
                       </tr>
                     ))
-                  : list.map((b, i) => (
-                      <tr key={i} className="border-t border-sand/60">
-                        <td className={`${td} whitespace-nowrap text-sage`}>{day(b.date)}</td>
-                        <td className={`${td} font-medium text-ink`}>{b.name || "—"}</td>
-                        <td className={`${td} text-ink`}>{b.what}</td>
-                        <td className={`${td} text-right text-ink`}>{b.people || "—"}</td>
-                        {money(b)}
-                      </tr>
-                    ))}
+                  : list.map((b, i) => {
+                      const open = current === "Package" && b.orderIds.length > 0;
+                      const id = `pkg-${i}`;
+                      return [
+                        <tr key={i} className="border-t border-sand/60">
+                          <td className={`${td} whitespace-nowrap text-sage`}>{day(b.date)}</td>
+                          <td className={`${td} font-medium text-ink`}>{b.name || "—"}</td>
+                          <td className={`${td} text-ink`}>
+                            {open ? <a href={`#${id}`} className="font-medium text-forest underline-offset-2 hover:underline">{b.what} ▾</a> : b.what}
+                          </td>
+                          <td className={`${td} text-right text-ink`}>{b.people || "—"}</td>
+                          {money(b)}
+                        </tr>,
+                        open && <PackageDetail key={id} id={id} b={b} orders={orderById} />,
+                      ];
+                    })}
                 <tr className="border-t-2 border-sand bg-cream/40 font-semibold">
                   <td className={td} colSpan={4}>Total{current === "All" ? "" : ` ${TITLES[current].toLowerCase()}`}</td>
                   {money(current === "All" ? all : sum(list), true)}
@@ -136,5 +181,53 @@ export default function BookingsProfit({ rows, taxRate, today, period, kind }: {
         </div>
       )}
     </div>
+  );
+}
+
+/** Opens under its package row when clicked (#pkg-n): no script needed. */
+function PackageDetail({ id, b, orders }: { id: string; b: Booking; orders: Map<string, OrderRow> }) {
+  const { lines, extra } = packageLines(b, orders);
+  const row = (l: Line, k: number, money = false) => {
+    const profit = l.cost === null ? null : l.price - l.cost;
+    return (
+      <tr key={k} className="border-t border-sand/50">
+        <td className="px-3 py-1.5 whitespace-nowrap text-sage">{l.date ? day(l.date) : ""}</td>
+        <td className={`px-3 py-1.5 ${money ? "text-sage" : "text-ink"}`}>{l.title}</td>
+        <td className="px-3 py-1.5 text-sage">{l.provider}</td>
+        <td className={`px-3 py-1.5 text-right ${l.price < 0 ? "text-terracotta" : "text-ink"}`}>{l.price ? signed(l.price) : "—"}</td>
+        <td className="px-3 py-1.5 text-right text-ink">{l.cost === null ? "?" : minus(l.cost)}</td>
+        <td className={`px-3 py-1.5 text-right font-semibold ${profit === null ? "text-sage" : neg(profit)}`}>{profit === null ? "?" : signed(profit)}</td>
+        <td className="px-3 py-1.5 text-right text-sage">{!money && l.cost !== null && profit !== null ? margin(profit, l.cost) : ""}</td>
+      </tr>
+    );
+  };
+  const total = [...lines, ...extra].reduce((t, l) => t + l.price - (l.cost ?? 0), 0);
+  return (
+    <tr id={id} className="hidden bg-cream/50 target:table-row">
+      <td colSpan={10} className="px-4 pb-4 pt-2">
+        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[1.2px] text-forest">
+          <span>{b.what} — activity by activity</span>
+          <a href="#" className="normal-case tracking-normal text-sage hover:text-ink">Close ✕</a>
+        </div>
+        <table className="w-full rounded-xl bg-white text-[12.5px]">
+          <thead>
+            <tr className="text-left text-[10.5px] uppercase tracking-[1px] text-sage">
+              <th className="px-3 py-1.5">Date</th><th className="px-3 py-1.5">Activity</th><th className="px-3 py-1.5">Provider</th>
+              <th className="px-3 py-1.5 text-right">Price</th><th className="px-3 py-1.5 text-right">Cost</th>
+              <th className="px-3 py-1.5 text-right">Profit</th><th className="px-3 py-1.5 text-right">Margin</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l, k) => row(l, k))}
+            {extra.map((l, k) => row(l, 100 + k, true))}
+            <tr className="border-t-2 border-sand font-semibold">
+              <td className="px-3 py-1.5" colSpan={5}>Package profit</td>
+              <td className={`px-3 py-1.5 text-right ${neg(total)}`}>{signed(total)}</td>
+              <td className="px-3 py-1.5 text-right">{margin(b.profit, b.cost)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </td>
+    </tr>
   );
 }
