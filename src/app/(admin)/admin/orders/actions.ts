@@ -6,6 +6,7 @@ import { isAdminRequest } from "@/lib/adminAuth.server";
 import { ORDER_STATUSES, type AdminOrder } from "./types";
 import { getPartners } from "@/lib/content/partners";
 import { matchPartner, parseStripeRef, type CostPart } from "@/lib/accounting";
+import { stripeConfigured, stripePaymentBT } from "@/lib/stripe";
 
 export async function listOrders(): Promise<AdminOrder[] | null> {
   if (!(await isAdminRequest())) return null;
@@ -323,4 +324,20 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
   revalidatePath("/admin");
   revalidatePath("/admin/accounting");
   return { ok: true };
+}
+
+/** Manual order form: read a Stripe payment so the form can fill itself —
+    what the client paid, what Stripe kept and what we received (MXN). */
+export async function lookupStripePayment(input: string): Promise<{ ok: true; charged: number; fee: number; received: number } | { ok: false; error: string }> {
+  if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
+  const ref = parseStripeRef(input);
+  if (!ref) return { ok: false, error: "That doesn't look like a Stripe payment ID (pi_… or ch_…)." };
+  if (!stripeConfigured) return { ok: false, error: "Stripe isn't connected here." };
+  try {
+    const bt = await stripePaymentBT(ref);
+    if (!bt) return { ok: false, error: "Stripe has no settled amount for this payment yet." };
+    return { ok: true, charged: Math.round(bt.amount / 100), fee: Math.round(bt.fee / 100), received: Math.round(bt.net / 100) };
+  } catch {
+    return { ok: false, error: "Stripe couldn't find this payment. Check the ID." };
+  }
 }

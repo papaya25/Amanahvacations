@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createFromOrder } from "../invoices/actions";
 import { PageHead } from "../AdminUI";
-import { createManualOrder, updateOrder, updateOrderStatus } from "./actions";
+import { createManualOrder, lookupStripePayment, updateOrder, updateOrderStatus } from "./actions";
 import { ORDER_STATUSES, type AdminOrder } from "./types";
-import { PAYMENT_METHODS, SOURCES, estimateFee, type CostPart } from "@/lib/accounting";
+import { PAYMENT_METHODS, SOURCES, estimateFee, parseStripeRef, type CostPart } from "@/lib/accounting";
 
 const fmtMXN = (n: number) => `$${n.toLocaleString("en-US")} MXN`;
 const fmtDate = (iso: string) =>
@@ -128,6 +128,7 @@ function OrderForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [f, setF] = useState(initial);
+  const [stripeInfo, setStripeInfo] = useState<{ charged: number; fee: number; received: number } | { error: string } | null>(null);
   const custom = f.kind === "custom";
   const options: CatalogOption[] = f.kind === "custom" ? [] : catalogs[f.kind];
   // Customized package: the price is the sum of its activities.
@@ -138,6 +139,19 @@ function OrderForm({
   const setAct = (i: number, k: keyof Activity, v: string | number) =>
     setF((x) => ({ ...x, activities: x.activities.map((a, j) => (j === i ? { ...a, [k]: v } : a)) }));
   const set = (k: keyof Fields, v: string | number | boolean) => setF((p) => ({ ...p, [k]: v }));
+  // Stripe ID pasted → ask Stripe and fill the price (before the 5% card fee) and Stripe's fee.
+  const stripeId = f.paymentMethod === "Stripe" ? parseStripeRef(f.stripeRef) : "";
+  useEffect(() => {
+    if (!stripeId) return setStripeInfo(null);
+    let live = true;
+    lookupStripePayment(stripeId).then((r) => {
+      if (!live) return;
+      if (!r.ok) return setStripeInfo({ error: r.error });
+      setStripeInfo(r);
+      setF((p) => ({ ...p, stripeFee: r.fee, ...(p.kind === "custom" ? {} : { totalMXN: Math.round(r.charged / (p.cardSurcharge ? 1.05 : 1)) }) }));
+    });
+    return () => { live = false; };
+  }, [stripeId]);
   const inputCls = "w-full rounded-xl border-[1.5px] border-sand bg-white px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-forest";
   const labelCls = "mb-1 block text-[11px] font-semibold uppercase tracking-[1.2px] text-forest";
   const methods = [...new Set([f.paymentMethod, ...PAYMENT_METHODS].filter(Boolean))];
@@ -237,9 +251,24 @@ function OrderForm({
             <div>
               <span className={labelCls}>Stripe payment ID or link</span>
               <input className={inputCls} value={f.stripeRef} onChange={(e) => set("stripeRef", e.target.value.trim())} placeholder="pi_… or paste the Stripe link" />
-              <p className="mt-1 text-[11px] text-sage">Accounting then reads Stripe&apos;s real fee and the pesos you actually received.</p>
+              {!stripeInfo && <p className="mt-1 text-[11px] text-sage">Paste it and the price and Stripe&apos;s fee fill in by themselves.</p>}
+              {stripeInfo && "error" in stripeInfo && <p className="mt-1 text-[11px] font-medium text-terracotta">{stripeInfo.error}</p>}
             </div>
           )}
+          {f.paymentMethod === "Stripe" && stripeInfo && !("error" in stripeInfo) && (() => {
+            const before = Math.round(stripeInfo.charged / (f.cardSurcharge ? 1.05 : 1));
+            const mx = (n: number) => `$${n.toLocaleString("en-US")}`;
+            return (
+              <div className="sm:col-span-2 rounded-xl border border-forest/30 bg-forest/5 px-3.5 py-2.5 text-[12.5px] leading-[1.7] text-ink">
+                <div className="font-semibold text-forest">From Stripe</div>
+                <div>Client paid <strong>{mx(stripeInfo.charged)}</strong>{f.cardSurcharge && <> · before the 5% card fee <strong>{mx(before)}</strong></>}</div>
+                <div>Stripe kept <strong>{mx(stripeInfo.fee)}</strong> · you received <strong>{mx(stripeInfo.received)}</strong></div>
+                {custom && Math.abs(before - price) > 1 && (
+                  <div className="mt-1 font-medium text-terracotta">The activities add up to {mx(price)}, not {mx(before)}. Adjust the activity prices so they match.</div>
+                )}
+              </div>
+            );
+          })()}
           {f.paymentMethod === "Stripe" && !f.stripeRef && (
             <div>
               <span className={labelCls}>Stripe fee (what Stripe keeps)</span>

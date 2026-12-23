@@ -19,3 +19,17 @@ export function getStripe(): Stripe {
     );
   return new Stripe(key);
 }
+
+/** Stripe's balance transaction for one payment (pi_… / ch_…), in cents of
+    the account currency (MXN): amount charged, Stripe's fee, what we received. */
+export type StripeBT = { amount: number; fee: number; net: number };
+export function btOf(charge: unknown): StripeBT | null {
+  const bt = (charge as { balance_transaction?: unknown } | null)?.balance_transaction;
+  return bt && typeof bt === "object" ? (bt as StripeBT) : null;
+}
+export async function stripePaymentBT(ref: string): Promise<StripeBT | null> {
+  const stripe = getStripe();
+  return ref.startsWith("pi_")
+    ? btOf((await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge.balance_transaction"] })).latest_charge)
+    : btOf(await stripe.charges.retrieve(ref, { expand: ["balance_transaction"] }));
+}

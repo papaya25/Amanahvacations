@@ -9,7 +9,7 @@ import "server-only";
    the log) — they always win over the automatic values. */
 
 import { createAdminClient, adminConfigured } from "@/lib/supabase/admin";
-import { getStripe, stripeConfigured } from "@/lib/stripe";
+import { btOf, getStripe, stripeConfigured, stripePaymentBT, type StripeBT as BT } from "@/lib/stripe";
 import type { CartItem } from "@/lib/cart";
 import { PARKS } from "@/app/(public)/[locale]/parks/data";
 import { getCosts, itemCost } from "../profits/profit-data";
@@ -120,11 +120,6 @@ const paidOnline = (o: OrderRaw) => o.source !== "manual" && o.status.startsWith
    checkout), so one list call finds them. Manual Stripe charges: the admin
    pastes the payment id (pi_… / ch_…) on the row. Found fees are saved on the
    order (acct.fee + feeExact), so Stripe is asked only once per payment. */
-type BT = { amount: number; fee: number; net: number };
-function btOf(charge: unknown): BT | null {
-  const bt = (charge as { balance_transaction?: unknown } | null)?.balance_transaction;
-  return bt && typeof bt === "object" ? (bt as BT) : null;
-}
 
 async function syncStripeFees(orders: OrderRaw[]): Promise<void> {
   if (!stripeConfigured) return;
@@ -154,9 +149,7 @@ async function syncStripeFees(orders: OrderRaw[]): Promise<void> {
     for (const o of manual) {
       const ref = parseStripeRef(o.acct!.stripeRef);
       if (!ref) continue;
-      const bt = ref.startsWith("pi_")
-        ? btOf((await stripe.paymentIntents.retrieve(ref, { expand: ["latest_charge.balance_transaction"] })).latest_charge)
-        : btOf(await stripe.charges.retrieve(ref, { expand: ["balance_transaction"] }));
+      const bt = await stripePaymentBT(ref);
       if (bt) add(o.id, bt);
     }
   } catch (e) {
