@@ -96,10 +96,9 @@ const isTransferLine = (it: CartItem) => it.title === "Private Airport Transfer"
 /** Card fee or the Stripe exchange-rate gain line: money, not a service. */
 const isMoneyLine = (it: CartItem) => isFeeLine(it) || Boolean(it.meta?.fx);
 
-/** The exchange-rate gain line plus the 5% card fee charged on it (not part of "our price"). */
+/** The exchange-rate gain line (Stripe's rate vs ours) — not part of "our price". */
 function fxShare(items: CartItem[]): number {
-  const fx = items.filter((it) => it.meta?.fx).reduce((s, it) => s + (Number(it.total) || 0), 0);
-  return fx + (fx && items.some(isFeeLine) ? Math.round(fx * 0.05) : 0);
+  return items.filter((it) => it.meta?.fx).reduce((s, it) => s + (Number(it.total) || 0), 0);
 }
 
 function serviceOf(items: CartItem[]): ServiceType {

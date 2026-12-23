@@ -86,13 +86,12 @@ function docFromOrder(o: OrderLite, rateUSD: number): DocData {
   const title = main?.title ?? "";
   const tbc = "To be confirmed";
   const paid = o.status.startsWith("Paid") || o.status === "Completed";
-  // The Stripe exchange-rate gain is ours, not the client's: leave it (and the 5% on it) out.
+  // The Stripe exchange-rate gain is ours, not the client's: leave it out.
   const fx = items.filter((i) => i.meta?.fx).reduce((s, i) => s + (Number(i.total) || 0), 0);
-  const fxFee = fx && items.some(isFee) ? Math.round(fx * 0.05) : 0;
   const lines = items.filter((i) => i !== main && !i.meta?.fx);
   const payment: Pair[] = [
     ...(lines.length ? [{ label: title, value: `${(Number(main?.total) || 0).toLocaleString("en-US")} MXN` }] : []),
-    ...lines.map((i) => ({ label: isFee(i) ? "Card fee (5%)" : i.title, value: `${((Number(i.total) || 0) - (isFee(i) ? fxFee : 0)).toLocaleString("en-US")} MXN` })),
+    ...lines.map((i) => ({ label: isFee(i) ? "Card fee (5%)" : i.title, value: `${(Number(i.total) || 0).toLocaleString("en-US")} MXN` })),
     ...(o.payment_method && o.payment_method !== "Manual (offline)" ? [{ label: "Method", value: o.payment_method }] : []),
   ];
   return {
@@ -117,8 +116,8 @@ function docFromOrder(o: OrderLite, rateUSD: number): DocData {
       { label: "Return to", value: tbc },
       { label: "Transportation", value: "Round trip included" },
     ],
-    totalMXN: Math.round(o.total - fx - fxFee),
-    totalUSD: Math.round((o.total - fx - fxFee) / rateUSD),
+    totalMXN: Math.round(o.total - fx),
+    totalUSD: Math.round((o.total - fx) / rateUSD),
     payment,
     status: paid ? "Paid" : "Pending",
     reservation: RESERVATION_DEFAULT.map((r) => (r.label === "Observations" && o.notes ? { ...r, value: o.notes } : r)),

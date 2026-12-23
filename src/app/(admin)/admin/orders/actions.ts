@@ -71,7 +71,8 @@ export type OrderInput = {
   cardSurcharge?: boolean; // Card / Stripe: add 5% on top for the client
   stripeFee?: number; // what Stripe kept (Accounting)
   stripeRef?: string; // Stripe payment id or link → exact fee + MXN received
-  fxGain?: number; // Stripe: extra pesos from Stripe's exchange rate vs our quote (added to the price)
+  fxRate?: number; // Stripe: MXN per USD we used to quote the client
+  fxGain?: number; // Stripe: what Stripe charged minus our quote (price + 5%) — its own line
   source?: string; // where the client came from — an affiliate name earns commission
   extraActivity?: string; // another activity added to the tour
   extraActivityPrice?: number; // MXN, part of the total charged
@@ -160,22 +161,6 @@ async function finishOrder(
      - "Card" = the provider's own terminal → the 5% goes to the provider's
        card processor, not to us (its cost equals the fee, so it nets to zero).
      - "Stripe" = our account → the 5% is ours; Stripe's own fee is a cost. */
-  // Stripe converted the client's dollars at a better (or worse) rate than our quote:
-  // the difference is its own line, so our prices stay as quoted and the total matches Stripe.
-  const fx = input.paymentMethod === "Stripe" ? Math.round(Number(input.fxGain) || 0) : 0;
-  if (fx) {
-    items.push({
-      id: "fx",
-      kind: "activity",
-      title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss",
-      subtitle: "Stripe's exchange rate vs our quote",
-      details: [`Prices quoted $${total.toLocaleString("en-US")} MXN`],
-      total: fx,
-      people,
-      meta: { date, currency: "MXN", manual_cost: "0", fx: "1" },
-    });
-    total += fx;
-  }
   const isCard = input.paymentMethod === "Card" || input.paymentMethod === "Stripe";
   const cardFee = isCard && input.cardSurcharge !== false ? Math.round((total * CARD_FEE_PCT) / 100) : 0;
   if (cardFee > 0) {
@@ -192,6 +177,23 @@ async function finishOrder(
     });
   }
 
+  // Stripe converted the client's dollars at its own rate, not the one we quoted at:
+  // the difference is its own line after the card fee, so our prices and the 5% stay as
+  // quoted and the total equals what Stripe charged.
+  const fx = input.paymentMethod === "Stripe" ? Math.round(Number(input.fxGain) || 0) : 0;
+  if (fx) {
+    items.push({
+      id: "fx",
+      kind: "activity",
+      title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss",
+      subtitle: "Stripe's exchange rate vs ours",
+      details: [`Quoted $${(total + cardFee).toLocaleString("en-US")} MXN${input.fxRate ? ` at ${input.fxRate} MXN/USD` : ""}`],
+      total: fx,
+      people,
+      meta: { date, currency: "MXN", manual_cost: "0", fx: "1" },
+    });
+  }
+
   // Came from: an affiliate partner → stamped as referrer (commission).
   const source = input.source?.trim() || "WhatsApp / direct";
   const affiliate = matchPartner(source, await getPartners());
@@ -200,7 +202,8 @@ async function finishOrder(
   const ref = input.paymentMethod === "Stripe" ? parseStripeRef(input.stripeRef) : "";
   if (ref) acct.stripeRef = ref;
   if (parts.length) acct.parts = parts;
-  return { items, total: total + cardFee, referrer: affiliate?.affiliate ? affiliate.id : null, acct };
+  if (input.paymentMethod === "Stripe" && Number(input.fxRate) > 0) acct.fxRate = Number(input.fxRate);
+  return { items, total: total + cardFee + fx, referrer: affiliate?.affiliate ? affiliate.id : null, acct };
 }
 
 /* A customized package: one line per activity, each on its own date (so the
@@ -397,7 +400,7 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
     if ("error" in built) return { ok: false, error: built.error };
     // The form now owns price, cost, provider and fee: drop older overrides.
     // …and the frozen accounting snapshot, so the edited booking re-freezes with its new numbers.
-    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, ...rest } = prevAcct;
+    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, fxRate: _fr, ...rest } = prevAcct;
     patch = {
       ...customer,
       items: built.items,
