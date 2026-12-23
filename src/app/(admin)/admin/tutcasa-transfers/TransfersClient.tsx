@@ -171,7 +171,8 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Accepted or done rides are the ones someone owes us for. */
-const countsForPayment = (j: TransferJob) => j.status === "confirmed" || j.status === "done";
+// A package's transfer is paid with its package, not on its own.
+const countsForPayment = (j: TransferJob) => (j.status === "confirmed" || j.status === "done") && !j.acct?.inPackage;
 const fmtShort = (v: string) => new Date(v + "T00:00:00").toLocaleDateString("en-US", { day: "numeric", month: "short" });
 
 const fmtDate = (v: string | null) =>
@@ -213,7 +214,11 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
           {isManual && (
             <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">✍️ Manual</span>
           )}
-          <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-[#8a6a1e]">From: {sourceOf(job)}</span>
+          {job.acct?.inPackage ? (
+            <a href={`/admin/orders?open=${encodeURIComponent(job.acct.inPackage)}`} className="rounded-full bg-forest px-2 py-0.5 text-[11px] font-bold text-white hover:opacity-90" title="Priced in the package — edit it there">📦 In package {job.acct.inPackage}</a>
+          ) : (
+            <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-[#8a6a1e]">From: {sourceOf(job)}</span>
+          )}
           {job.acct?.collectedBy && (
             <span className="rounded-full bg-sand px-2 py-0.5 text-[11px] font-bold text-ink/70">Paid to: {job.acct.collectedBy}</span>
           )}

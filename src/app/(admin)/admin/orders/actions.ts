@@ -47,10 +47,18 @@ const CARD_FEE_PCT = 5;
 
 /** One activity inside a customized package (its own date, price, cost, provider). */
 export type CustomActivity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
+/** An airport transfer inside a customized package: priced in the package, and
+    mirrored to the Airport transfers page (driver PDF, calendar, reminders). */
+export type PackageTransfer = {
+  id?: string; // its transfer job, once saved
+  kind: "pickup" | "dropoff"; date: string; flight: string; time: string; place: string;
+  provider: string; price: number; cost: number; collects: number;
+};
 
 export type OrderInput = {
   kind: "package" | "tour" | "park" | "custom";
   activities?: CustomActivity[]; // kind "custom": the package's activities
+  transfers?: PackageTransfer[]; // kind "custom": airport transfers included in the price
   catalogId: string; // package id, tour key or park id
   title: string; // display name from the picker (server stores what admin saw)
   customerName: string;
@@ -190,14 +198,24 @@ async function buildCustomPackage(input: OrderInput, keepMeta: Record<string, st
       cost: Math.max(0, Math.round(Number(a.cost) || 0)), performedBy: a.performedBy.trim(), note: a.note.trim(),
     }))
     .filter((a) => a.name || a.date || a.price || a.cost);
-  if (!acts.length) return { error: "Add at least one activity." };
+  const trs = cleanTransfers(input.transfers);
+  if (!acts.length && !trs.length) return { error: "Add at least one activity." };
   if (acts.some((a) => !a.name || !a.date)) return { error: "Each activity needs a name and a date." };
-  const total = acts.reduce((t, a) => t + a.price, 0);
+  if (trs.some((t) => !t.date)) return { error: "Each airport transfer needs a date." };
+  const total = acts.reduce((t, a) => t + a.price, 0) + trs.reduce((t, x) => t + x.price, 0);
   if (!(total > 0)) return { error: "Enter the activity prices." };
-  acts.sort((x, y) => x.date.localeCompare(y.date)); // first date = the booking's date
+  acts.sort((x, y) => x.date.localeCompare(y.date));
   const people = Math.max(1, input.people || 1);
   const pkgName = input.title?.trim() || "Customized package";
-  const items: Record<string, unknown>[] = acts.map((a, i) => ({
+  // Transfers are package lines too (price + cost count in the package); meta.transfer marks them.
+  const lines = [
+    ...acts,
+    ...trs.map((t) => ({
+      name: t.kind === "dropoff" ? "Airport drop-off" : "Airport pickup", date: t.date, price: t.price, cost: t.cost,
+      performedBy: t.provider, note: [t.flight && `Flight ${t.flight}`, t.time, t.place].filter(Boolean).join(" · "), transfer: t,
+    })),
+  ].sort((x, y) => x.date.localeCompare(y.date)); // first date = the booking's date
+  const items: Record<string, unknown>[] = lines.map((a, i) => ({
     id: `c${i + 1}`,
     kind: "package",
     title: a.name,
@@ -220,15 +238,84 @@ async function buildCustomPackage(input: OrderInput, keepMeta: Record<string, st
       manual_cost: String(a.cost),
       ...(a.performedBy ? { performed_by: a.performedBy } : {}),
       ...(a.note ? { note: a.note } : {}),
+      ...("transfer" in a && a.transfer ? { transfer: JSON.stringify(a.transfer) } : {}),
     },
   }));
-  const parts = acts.filter((a) => a.performedBy && a.cost > 0).map((a) => ({ partner: a.performedBy, what: a.name, cost: a.cost }));
-  return finishOrder(input, items, total, people, acts[0].date, parts);
+  const parts = lines.filter((a) => a.performedBy && a.cost > 0).map((a) => ({ partner: a.performedBy, what: a.name, cost: a.cost }));
+  return finishOrder(input, items, total, people, lines[0].date, parts);
+}
+
+const cleanTransfers = (list: PackageTransfer[] | undefined): PackageTransfer[] =>
+  (list ?? [])
+    .map((t) => ({
+      ...(t.id ? { id: t.id } : {}),
+      kind: t.kind === "dropoff" ? ("dropoff" as const) : ("pickup" as const), date: t.date || "",
+      flight: t.flight?.trim() || "", time: t.time?.trim() || "", place: t.place?.trim() || "", provider: t.provider?.trim() || "",
+      price: Math.max(0, Math.round(Number(t.price) || 0)), cost: Math.max(0, Math.round(Number(t.cost) || 0)),
+      collects: Math.max(0, Math.round(Number(t.collects) || 0)),
+    }))
+    .filter((t) => t.date || t.flight || t.price || t.cost);
+
+/** The package's transfers → jobs on the Airport transfers page (driver PDF,
+    calendar, reminders), marked acct.inPackage so Accounting doesn't count
+    their price twice. Step 1 (before saving the order) matches each line to
+    its job: its own, or one already added by hand for this client on that date
+    (taken over, not duplicated). Step 2 (after) writes them; a transfer removed
+    from the package is closed. */
+type TransferPlan = { trs: (PackageTransfer & { id: string; reopen: boolean; acct: Record<string, unknown> | null; isNew: boolean })[]; dropped: string[] };
+
+async function planTransfers(orderId: string | null, input: OrderInput): Promise<TransferPlan> {
+  const trs = input.kind === "custom" ? cleanTransfers(input.transfers) : [];
+  const name = input.customerName.trim().replace(/[,()*%]/g, " ");
+  const { data } = await createAdminClient()
+    .from("tutcasa_transfers")
+    .select("transfer_id, travel_date, status, acct, provider, flight_number, flight_time, home, driver_collects")
+    .or(`acct->>inPackage.eq.${orderId ?? "-"},and(full_name.ilike.${name},transfer_id.like.manual-%)`);
+  const rows = (data ?? []) as {
+    transfer_id: string; travel_date: string | null; status: string; acct: Record<string, unknown> | null;
+    provider: string | null; flight_number: string | null; flight_time: string | null; home: string | null; driver_collects: number | null;
+  }[];
+  const mineOf = (r: (typeof rows)[number]) => Boolean(orderId) && r.acct?.inPackage === orderId;
+  const kept = new Set<string>();
+  const out: TransferPlan["trs"] = trs.map((t, i) => {
+    const r = rows.find((x) => x.transfer_id === t.id && mineOf(x)) ?? rows.find((x) => !x.acct?.inPackage && !kept.has(x.transfer_id) && x.travel_date === t.date);
+    const id = r?.transfer_id ?? `manual-${Date.now() + i}`;
+    kept.add(id);
+    // Left blank in the package → keep what the existing transfer already has.
+    return {
+      ...t, id, isNew: !r, reopen: r?.status === "closed", acct: r?.acct ?? null,
+      provider: t.provider || r?.provider || "", flight: t.flight || r?.flight_number || "", time: t.time || r?.flight_time || "",
+      place: t.place || r?.home || "", collects: t.collects || Number(r?.driver_collects) || 0,
+    };
+  });
+  return { trs: out, dropped: rows.filter((r) => mineOf(r) && !kept.has(r.transfer_id) && r.status !== "done").map((r) => r.transfer_id) };
+}
+
+async function writeTransfers(orderId: string, input: OrderInput, plan: TransferPlan) {
+  if (!plan.trs.length && !plan.dropped.length) return;
+  const supabase = createAdminClient();
+  const people = Math.max(1, input.people || 1);
+  for (const t of plan.trs) {
+    const { frozen: _fz, ...acct } = t.acct ?? {};
+    const row = {
+      full_name: input.customerName.trim(), travel_date: t.date, kind: t.kind, flight_number: t.flight || null, flight_time: t.time || null,
+      home: t.place || null, provider: t.provider || null, price: t.price || null, driver_collects: t.collects || null,
+      adults: people, kids: 0, passengers: people, guest_phone: input.customerPhone?.trim() || null,
+      payment_method: input.paymentMethod?.trim() || null,
+      acct: { ...acct, inPackage: orderId, source: input.source?.trim() || "WhatsApp / direct" },
+      updated_at: new Date().toISOString(),
+    };
+    if (t.isNew) await supabase.from("tutcasa_transfers").insert({ ...row, transfer_id: t.id, ref: `MAN-${t.id.slice(-4)}`, status: "confirmed" });
+    else await supabase.from("tutcasa_transfers").update({ ...row, ...(t.reopen ? { status: "confirmed" } : {}) }).eq("transfer_id", t.id);
+  }
+  if (plan.dropped.length) await supabase.from("tutcasa_transfers").update({ status: "closed" }).in("transfer_id", plan.dropped);
+  revalidatePath("/admin/tutcasa-transfers");
 }
 
 export async function createManualOrder(input: OrderInput): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
-  const built = await buildManualOrder(input);
+  const plan = await planTransfers(null, input);
+  const built = await buildManualOrder({ ...input, transfers: plan.trs });
   if ("error" in built) return { ok: false, error: built.error };
   const supabase = createAdminClient();
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -252,6 +339,7 @@ export async function createManualOrder(input: OrderInput): Promise<{ ok: boolea
       acct: built.acct,
     });
     if (!error) {
+      await writeTransfers(id, input, plan);
       revalidatePath("/admin/orders");
       revalidatePath("/admin");
       return { ok: true };
@@ -282,11 +370,13 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
   };
 
   let patch: Record<string, unknown>;
+  let plan: TransferPlan | null = null;
   if (order.source === "manual" || order.source === "tutcasa") {
     // Keep link fields (e.g. the TutCasa booking id) from the old main line.
     const oldMeta = ((order.items as { meta?: Record<string, string> }[])?.[0]?.meta ?? {}) as Record<string, string>;
     const keep: Record<string, string> = oldMeta.tutcasa_booking_id ? { tutcasa_booking_id: oldMeta.tutcasa_booking_id } : {};
-    const built = await buildManualOrder(input, keep);
+    plan = await planTransfers(id, input);
+    const built = await buildManualOrder({ ...input, transfers: plan.trs }, keep);
     if ("error" in built) return { ok: false, error: built.error };
     // The form now owns price, cost, provider and fee: drop older overrides.
     // …and the frozen accounting snapshot, so the edited booking re-freezes with its new numbers.
@@ -320,6 +410,7 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
     console.error("updateOrder:", error.message);
     return { ok: false, error: "Couldn't save. Please try again." };
   }
+  if (plan) await writeTransfers(id, input, plan);
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   revalidatePath("/admin/accounting");

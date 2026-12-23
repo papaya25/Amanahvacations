@@ -41,7 +41,7 @@ export type TransferJob = {
   amanah_note: string | null;
   kind: "pickup" | "dropoff" | null;
   last_answer: string | null;
-  acct: { source?: string; collectedBy?: string; paid?: boolean; paidOn?: string } | null;
+  acct: { source?: string; collectedBy?: string; paid?: boolean; paidOn?: string; inPackage?: string } | null;
   received_at: string;
   updated_at: string;
 };

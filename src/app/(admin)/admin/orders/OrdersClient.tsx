@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createFromOrder } from "../invoices/actions";
 import { PageHead } from "../AdminUI";
-import { createManualOrder, lookupStripePayment, updateOrder, updateOrderStatus } from "./actions";
+import { createManualOrder, lookupStripePayment, updateOrder, updateOrderStatus, type PackageTransfer } from "./actions";
 import { ORDER_STATUSES, type AdminOrder } from "./types";
 import { PAYMENT_METHODS, SOURCES, estimateFee, parseStripeRef, type CostPart } from "@/lib/accounting";
 
@@ -37,6 +37,7 @@ type Kind = "tour" | "package" | "park" | "custom";
 const KIND_LABEL: Record<Kind, string> = { tour: "tour", package: "package", park: "park", custom: "package" };
 type Activity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
 const BLANK_ACTIVITY: Activity = { name: "", date: "", price: 0, cost: 0, performedBy: "", note: "" };
+const BLANK_TRANSFER: PackageTransfer = { kind: "pickup", date: "", flight: "", time: "", place: "", provider: "", price: 0, cost: 0, collects: 0 };
 // "Card" = the provider's own card terminal (the 5% goes to their processor);
 // cards WE charge always go through Stripe or PayPal.
 const METHOD_LABEL: Record<string, string> = { Card: "Card (provider's terminal)" };
@@ -56,13 +57,13 @@ type Fields = {
   kind: Kind; catalogId: string; title: string; customerName: string; customerPhone: string; customerEmail: string;
   people: number; date: string; totalMXN: number; paymentMethod: string; cardSurcharge: boolean; stripeFee: number; stripeRef: string;
   source: string; extraActivity: string; extraActivityPrice: number; customization: string; costMXN: number;
-  performedBy: string; notes: string; parts: CostPart[]; activities: Activity[];
+  performedBy: string; notes: string; parts: CostPart[]; activities: Activity[]; transfers: PackageTransfer[];
 };
 
 const BLANK: Fields = {
   kind: "tour", catalogId: "", title: "", customerName: "", customerPhone: "", customerEmail: "", people: 2, date: "",
   totalMXN: 0, paymentMethod: "Cash", cardSurcharge: true, stripeFee: 0, stripeRef: "", source: "WhatsApp / direct",
-  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [],
+  extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [], transfers: [],
 };
 
 /** "2026-10-29" or "August 26, 2026" → YYYY-MM-DD for the date input. */
@@ -81,9 +82,10 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
   const main = items.find((i) => i !== fee && i !== extra) ?? items[0];
   const m = (main?.meta ?? {}) as Record<string, string>;
   const kind: Kind = m.pkgId === "custom" ? "custom" : m.pkgId && m.pkgId !== "tour" ? "package" : m.activity_id ? "park" : "tour";
+  const transfers: PackageTransfer[] = kind === "custom" ? items.filter((i) => i.meta?.transfer).map((i) => JSON.parse(i.meta!.transfer)) : [];
   const activities: Activity[] =
     kind === "custom"
-      ? items.filter((i) => i !== fee).map((i) => ({
+      ? items.filter((i) => i !== fee && !i.meta?.transfer).map((i) => ({
           name: i.title, date: isoDate(i.meta?.date), price: i.total, cost: Number(i.meta?.manual_cost) || 0,
           performedBy: i.meta?.performed_by ?? "", note: i.meta?.note ?? "",
         }))
@@ -112,6 +114,7 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
     notes: o.notes ?? "",
     parts: kind === "custom" ? [] : o.acct?.parts ?? [],
     activities,
+    transfers,
   };
 }
 
@@ -134,7 +137,10 @@ function OrderForm({
   const custom = f.kind === "custom";
   const options: CatalogOption[] = f.kind === "custom" ? [] : catalogs[f.kind];
   // Customized package: the price is the sum of its activities.
-  const price = custom ? f.activities.reduce((t, a) => t + (a.price || 0), 0) : f.totalMXN;
+  const price = custom ? [...f.activities, ...f.transfers].reduce((t, a) => t + (a.price || 0), 0) : f.totalMXN;
+  const customCost = [...f.activities, ...f.transfers].reduce((t, a) => t + (a.cost || 0), 0);
+  const setTr = (i: number, k: keyof PackageTransfer, v: string | number) =>
+    setF((x) => ({ ...x, transfers: x.transfers.map((t, j) => (j === i ? { ...t, [k]: v } : t)) }));
   const isCard = f.paymentMethod === "Card" || f.paymentMethod === "Stripe";
   const surcharge = isCard && f.cardSurcharge ? Math.round(price * 0.05) : 0;
   const feeEstimate = estimateFee("Stripe", price + surcharge);
@@ -165,7 +171,7 @@ function OrderForm({
     setBusy(true);
     setError("");
     const title = options.find((o) => o.id === f.catalogId)?.name ?? f.title;
-    const dates = f.activities.map((a) => a.date).filter(Boolean).sort();
+    const dates = [...f.activities, ...f.transfers].map((a) => a.date).filter(Boolean).sort();
     const res = await onSubmit({
       ...f, title, stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : 0,
       ...(custom ? { totalMXN: price, date: dates[0] ?? "" } : {}),
@@ -228,7 +234,7 @@ function OrderForm({
             <div>
               <span className={labelCls}>Our total cost</span>
               <div className="rounded-xl border-[1.5px] border-sand bg-cream px-3.5 py-2.5 text-[13px] font-semibold text-ink">
-                ${f.activities.reduce((t, a) => t + (a.cost || 0), 0).toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the costs</span>
+                ${customCost.toLocaleString("en-US")} <span className="font-normal text-sage">· sum of the costs</span>
               </div>
             </div>
           )}
@@ -318,15 +324,42 @@ function OrderForm({
               <input aria-label="Our cost (MXN)" type="number" min={0} className={inputCls} value={a.cost || ""} onChange={(e) => setAct(i, "cost", Number(e.target.value) || 0)} placeholder="Cost" />
               <input aria-label="Performed by" list="order-providers" className={inputCls} value={a.performedBy} onChange={(e) => setAct(i, "performedBy", e.target.value)} placeholder="Provider" />
               <input aria-label="Note" className={inputCls} value={a.note} onChange={(e) => setAct(i, "note", e.target.value)} placeholder="Note (optional)" />
-              <button type="button" disabled={f.activities.length === 1} className="text-[12px] text-sage hover:text-terracotta disabled:opacity-30" onClick={() => setF((x) => ({ ...x, activities: x.activities.filter((_, j) => j !== i) }))}>Remove</button>
+              <button type="button" disabled={f.activities.length === 1 && !f.transfers.length} className="text-[12px] text-sage hover:text-terracotta disabled:opacity-30" onClick={() => setF((x) => ({ ...x, activities: x.activities.filter((_, j) => j !== i) }))}>Remove</button>
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3 text-[12px]">
             <button type="button" className="font-semibold text-forest hover:underline" onClick={() => setF((x) => ({ ...x, activities: [...x.activities, { ...BLANK_ACTIVITY }] }))}>+ Add an activity</button>
             <span className="text-sage">
-              Price ${price.toLocaleString("en-US")} · our cost ${f.activities.reduce((t, a) => t + (a.cost || 0), 0).toLocaleString("en-US")}
+              Price ${price.toLocaleString("en-US")} · our cost ${customCost.toLocaleString("en-US")}
               {surcharge > 0 && <> · client pays ${(price + surcharge).toLocaleString("en-US")} with the 5% card fee</>}
             </span>
+          </div>
+          <div className="mt-4 border-t border-sand pt-3">
+            <span className={labelCls}>Airport transfers in this package</span>
+            <p className="mb-2 text-[12px] text-sage">Included in the package price. Each one also appears on the Airport transfers page (driver PDF, calendar, reminders) — Accounting counts it once, here in the package.</p>
+            {f.transfers.map((t, i) => {
+              const sm = "mb-0.5 block text-[10.5px] font-semibold uppercase tracking-[1px] text-sage";
+              return (
+                <div key={i} className="mb-2 grid gap-2 rounded-xl border border-sand bg-white p-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                  <label><span className={sm}>Type</span>
+                    <select className={inputCls} value={t.kind} onChange={(e) => setTr(i, "kind", e.target.value)}>
+                      <option value="pickup">🛬 Pickup</option>
+                      <option value="dropoff">🛫 Drop-off</option>
+                    </select>
+                  </label>
+                  <label><span className={sm}>Date</span><input type="date" className={inputCls} value={t.date} onChange={(e) => setTr(i, "date", e.target.value)} /></label>
+                  <label><span className={sm}>Flight</span><input className={inputCls} value={t.flight} onChange={(e) => setTr(i, "flight", e.target.value)} placeholder="AA 1234" /></label>
+                  <label><span className={sm}>{t.kind === "dropoff" ? "Pickup time at hotel" : "Landing time"}</span><input className={inputCls} value={t.time} onChange={(e) => setTr(i, "time", e.target.value)} placeholder={t.kind === "dropoff" ? "8:00 AM" : "5:15 PM"} /></label>
+                  <label><span className={sm}>Hotel / address</span><input className={inputCls} value={t.place} onChange={(e) => setTr(i, "place", e.target.value)} /></label>
+                  <label><span className={sm}>Driver</span><input list="order-providers" className={inputCls} value={t.provider} onChange={(e) => setTr(i, "provider", e.target.value)} /></label>
+                  <label><span className={sm}>Price</span><input type="number" min={0} className={inputCls} value={t.price || ""} onChange={(e) => setTr(i, "price", Number(e.target.value) || 0)} placeholder="MXN" /></label>
+                  <label><span className={sm}>Our cost</span><input type="number" min={0} className={inputCls} value={t.cost || ""} onChange={(e) => setTr(i, "cost", Number(e.target.value) || 0)} placeholder="MXN" /></label>
+                  <label><span className={sm}>Driver collects</span><input type="number" min={0} className={inputCls} value={t.collects || ""} onChange={(e) => setTr(i, "collects", Number(e.target.value) || 0)} placeholder="Only if he collects" /></label>
+                  <div className="flex items-end"><button type="button" className="h-[42px] text-[12px] text-sage hover:text-terracotta" onClick={() => setF((x) => ({ ...x, transfers: x.transfers.filter((_, j) => j !== i) }))}>Remove</button></div>
+                </div>
+              );
+            })}
+            <button type="button" className="text-[12px] font-semibold text-forest hover:underline" onClick={() => setF((x) => ({ ...x, transfers: [...x.transfers, { ...BLANK_TRANSFER, kind: x.transfers.some((t) => t.kind === "pickup") ? "dropoff" : "pickup" }] }))}>+ Add an airport transfer</button>
           </div>
         </div>
       )}
@@ -380,7 +413,7 @@ function OrderForm({
           disabled={
             busy || !f.customerName.trim() ||
             (!limited && (custom
-              ? !(price > 0) || f.activities.some((a) => (a.name || a.price || a.cost) && (!a.name.trim() || !a.date))
+              ? !(price > 0) || f.activities.some((a) => (a.name || a.price || a.cost) && (!a.name.trim() || !a.date)) || f.transfers.some((t) => !t.date)
               : (!f.catalogId && !f.title) || !f.date || !(f.totalMXN > 0)))
           }
           className="h-[42px] w-full rounded-full bg-forest px-5 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-40"

@@ -338,6 +338,7 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
   }
 
   for (const t of (transferData ?? []) as TransferRaw[]) {
+    if ((t.acct as { inPackage?: string } | null)?.inPackage) continue; // priced inside its package order
     const a = t.acct ?? {};
     const pax = t.passengers ?? ((t.adults ?? 0) + (t.kids ?? 0) || 1);
     const source = a.source ?? "TutCasa"; // transfers are TutCasa guests unless set otherwise

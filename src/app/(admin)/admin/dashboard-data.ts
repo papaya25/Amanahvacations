@@ -100,6 +100,7 @@ export function extractBookingEvents(orders: OrderRow[]): BookingEvent[] {
     if (o.status === "Cancelled") continue;
     for (const it of o.items) {
       if (it.title.startsWith("Card payment fee")) continue; // a charge, not a service on that day
+      if (it.meta?.transfer) continue; // a package's airport transfer: shown as its transfer job
       const key = toKey(it.meta?.date) ?? toKey(it.meta?.checkin);
       if (key) events.push({ date: key, orderId: o.id, label: it.title, href: `/admin/orders?open=${encodeURIComponent(o.id)}` });
     }

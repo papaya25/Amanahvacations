@@ -367,7 +367,7 @@ export async function getTransferJobsLedger(): Promise<TransferJobsLedger> {
   const [{ data }, costs] = await Promise.all([
     supabase
       .from("tutcasa_transfers")
-      .select("transfer_id, passengers, adults, kids, kids_ages, price, status, travel_date, payment_method")
+      .select("transfer_id, passengers, adults, kids, kids_ages, price, status, travel_date, payment_method, acct")
       .in("status", ["confirmed", "done"]),
     getCosts(),
   ]);
@@ -375,6 +375,7 @@ export async function getTransferJobsLedger(): Promise<TransferJobsLedger> {
   const tierCost = (pax: number): number => costById.get(transferCostId(pax)) || 0;
   const out: TransferJobsLedger = { ...empty, perMonth: {} };
   for (const t of data ?? []) {
+    if ((t.acct as { inPackage?: string } | null)?.inPackage) continue; // counted in its package
     const rev = Number(t.price) || 0;
     const cost = tierCost(seatPax(t));
     out.count += 1;
