@@ -30,7 +30,7 @@ type TabId = (typeof TABS)[number]["id"];
 export default async function ProfitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; y?: string }>;
+  searchParams: Promise<{ tab?: string; y?: string; k?: string }>;
 }) {
   const jar = await cookies();
   const unlocked = await verifyProfitsToken(jar.get(PROFITS_COOKIE)?.value);
@@ -44,7 +44,7 @@ export default async function ProfitsPage({
     );
   }
 
-  const { tab: rawTab, y: yParam } = await searchParams;
+  const { tab: rawTab, y: yParam, k } = await searchParams;
   const tab: TabId = (TABS.some((t) => t.id === rawTab) ? rawTab : "overview") as TabId;
 
   const [orders, acct] = await Promise.all([getAllOrders(), getAccounting()]);
@@ -93,7 +93,7 @@ export default async function ProfitsPage({
           {[...years, "all"].map((yy) => (
             <Link
               key={yy}
-              href={`/admin/profits?tab=${tab}&y=${yy}`}
+              href={`/admin/profits?tab=${tab}&y=${yy}${k ? `&k=${k}` : ""}`}
               className={`rounded-full px-3 py-1 font-semibold ${yy === period ? "bg-ink text-white" : "border border-sand text-ink hover:border-forest"}`}
             >
               {yy === "all" ? "All years" : yy}
@@ -105,7 +105,7 @@ export default async function ProfitsPage({
       {tab === "overview" && <OverviewTab rows={rowsIn} taxRate={bookTax(acct.book)} expenses={acct.book.expenses.filter((e) => period === "all" || e.date.startsWith(period)).reduce((s, e) => s + e.amount, 0)} />}
       {tab === "margins" && <MarginsTab />}
       {tab === "sales" && <SalesTab orders={orders} rows={rowsIn} />}
-      {tab === "tours" && <BookingsProfit rows={rowsIn} taxRate={bookTax(acct.book)} today={cancunToday()} />}
+      {tab === "tours" && <BookingsProfit rows={rowsIn} taxRate={bookTax(acct.book)} today={cancunToday()} period={period} kind={k} />}
     </>
   );
 }
