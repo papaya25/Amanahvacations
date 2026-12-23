@@ -29,8 +29,10 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 type CatalogOption = { id: string; name: string };
+/** Customized-package suggestion: price / cost by group size (index 0 = 1 person … 9 = 10). */
+export type ActivityPick = { name: string; price: (number | null)[]; cost: (number | null)[] };
 type PartnerOption = { name: string; affiliate: boolean; provider: boolean };
-type Catalogs = { tour: CatalogOption[]; package: CatalogOption[]; park: CatalogOption[] };
+type Catalogs = { tour: CatalogOption[]; package: CatalogOption[]; park: CatalogOption[]; activities: ActivityPick[] };
 type Kind = "tour" | "package" | "park" | "custom";
 const KIND_LABEL: Record<Kind, string> = { tour: "tour", package: "package", park: "park", custom: "package" };
 type Activity = { name: string; date: string; price: number; cost: number; performedBy: string; note: string };
@@ -148,7 +150,8 @@ function OrderForm({
       if (!live) return;
       if (!r.ok) return setStripeInfo({ error: r.error });
       setStripeInfo(r);
-      setF((p) => ({ ...p, stripeFee: r.fee, ...(p.kind === "custom" ? {} : { totalMXN: Math.round(r.charged / (p.cardSurcharge ? 1.05 : 1)) }) }));
+      // Price fills only when empty: Maher's own quote (his exchange rate) wins over Stripe's conversion.
+      setF((p) => ({ ...p, stripeFee: r.fee, ...(p.kind === "custom" || p.totalMXN > 0 ? {} : { totalMXN: Math.round(r.charged / (p.cardSurcharge ? 1.05 : 1)) }) }));
     });
     return () => { live = false; };
   }, [stripeId]);
@@ -263,8 +266,11 @@ function OrderForm({
                 <div className="font-semibold text-forest">From Stripe</div>
                 <div>Client paid <strong>{mx(stripeInfo.charged)}</strong>{f.cardSurcharge && <> · before the 5% card fee <strong>{mx(before)}</strong></>}</div>
                 <div>Stripe kept <strong>{mx(stripeInfo.fee)}</strong> · you received <strong>{mx(stripeInfo.received)}</strong></div>
-                {custom && Math.abs(before - price) > 1 && (
-                  <div className="mt-1 font-medium text-terracotta">The activities add up to {mx(price)}, not {mx(before)}. Adjust the activity prices so they match.</div>
+                {Math.abs(before - price) > 1 && (
+                  <div className="mt-1 text-sage">
+                    Your price is {mx(price)}; Stripe&apos;s exchange rate made it {mx(before)} ({before > price ? "+" : "−"}{mx(Math.abs(before - price))}).
+                    Accounting uses what Stripe really paid, so profit stays right — keep your own prices here.
+                  </div>
                 )}
               </div>
             );
@@ -290,9 +296,23 @@ function OrderForm({
           <div className="mb-1 hidden gap-2 text-[10.5px] font-semibold uppercase tracking-[1px] text-sage lg:grid lg:grid-cols-[minmax(0,1.4fr)_140px_110px_110px_150px_minmax(0,1fr)_60px]">
             <span>Activity</span><span>Date</span><span>Price</span><span>Our cost</span><span>Performed by</span><span>Note</span><span />
           </div>
+          <datalist id="custom-activities">{catalogs.activities.map((c) => <option key={c.name} value={c.name} />)}</datalist>
           {f.activities.map((a, i) => (
             <div key={i} className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_140px_110px_110px_150px_minmax(0,1fr)_60px]">
-              <input aria-label="Activity" className={inputCls} value={a.name} onChange={(e) => setAct(i, "name", e.target.value)} placeholder="e.g. Parasailing" />
+              <input
+                aria-label="Activity"
+                list="custom-activities"
+                className={inputCls}
+                value={a.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  // Picked one of ours → fill its price and cost for this group size (still editable).
+                  const pick = catalogs.activities.find((c) => c.name === name);
+                  const n = Math.min(Math.max(f.people || 1, 1), 10) - 1;
+                  setF((x) => ({ ...x, activities: x.activities.map((act, j) => (j !== i ? act : pick ? { ...act, name, price: pick.price[n] ?? act.price, cost: pick.cost[n] ?? act.cost } : { ...act, name })) }));
+                }}
+                placeholder="Type: akumal, xcaret… or anything"
+              />
               <input aria-label="Date" type="date" className={inputCls} value={a.date} onChange={(e) => setAct(i, "date", e.target.value)} />
               <input aria-label="Price (MXN)" type="number" min={0} className={inputCls} value={a.price || ""} onChange={(e) => setAct(i, "price", Number(e.target.value) || 0)} placeholder="Price" />
               <input aria-label="Our cost (MXN)" type="number" min={0} className={inputCls} value={a.cost || ""} onChange={(e) => setAct(i, "cost", Number(e.target.value) || 0)} placeholder="Cost" />
@@ -401,7 +421,7 @@ function ManualOrderForm({ catalogs, partners }: { catalogs: Catalogs; partners:
   );
 }
 
-export default function OrdersClient({ initial, openId, tourOptions, packageOptions, parkOptions, partners }: { initial: AdminOrder[]; openId?: string; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; partners: PartnerOption[] }) {
+export default function OrdersClient({ initial, openId, tourOptions, packageOptions, parkOptions, activityCatalog, partners }: { initial: AdminOrder[]; openId?: string; tourOptions: CatalogOption[]; packageOptions: CatalogOption[]; parkOptions: CatalogOption[]; activityCatalog: ActivityPick[]; partners: PartnerOption[] }) {
   const [orders, setOrders] = useState(initial);
   // Arriving from the calendar or an email (?open=ID): that booking opens and scrolls into view.
   const [open, setOpen] = useState<string | null>(openId ?? null);
@@ -410,7 +430,7 @@ export default function OrdersClient({ initial, openId, tourOptions, packageOpti
   }, [openId]);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions };
+  const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions, activities: activityCatalog };
 
   const setStatus = async (id: string, status: string) => {
     setBusy(id);
