@@ -484,11 +484,13 @@ export function buildBalances(
     // Anything that changed inside an agreed month (an edited booking…) shows
     // as drift; the agreed number stays the starting point.
     const drift = agreed ? sum(lines.filter((l) => l.date <= monthEnd(agreed.month))) - agreed.balance : 0;
-    return { ...b, lines, upcoming, agreed, drift, balance: sum(lines) - drift };
+    return { ...b, lines, upcoming, agreed, drift, balance: settled(sum(lines) - drift) };
   });
 }
 
 const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+/** Within 1 peso (centavos, a payment typed with .50) counts as settled. */
+const settled = (n: number) => (Math.abs(n) < 1.5 ? 0 : n);
 
 /** A partner's account for one year ("2026") or month ("2026-11"):
     what was owed before it → its lines → what's owed at the end. After an
@@ -506,7 +508,7 @@ export function periodStatement(b: PartnerBalance, period: string) {
       weOwe: -by("weOwe"),
       theyPaid: -by("theyPaid"),
       wePaid: by("wePaid"),
-      carried: broughtForward + lines.reduce((s, l) => s + l.amount, 0),
+      carried: settled(broughtForward + lines.reduce((s, l) => s + l.amount, 0)),
       lines,
       afterClose: !!b.agreed,
     };
@@ -522,7 +524,7 @@ export function periodStatement(b: PartnerBalance, period: string) {
     weOwe: -sum("weOwe"),
     theyPaid: -sum("theyPaid"),
     wePaid: sum("wePaid"),
-    carried: broughtForward + lines.reduce((s, l) => s + l.amount, 0),
+    carried: settled(broughtForward + lines.reduce((s, l) => s + l.amount, 0)),
     lines,
     afterClose,
   };

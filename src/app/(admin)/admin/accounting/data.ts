@@ -309,7 +309,10 @@ export async function getAccounting(opts: { freeze?: boolean } = {}): Promise<Ac
             ? tutcasa.name // booked & paid on TutCasa's website → TutCasa collected it and pays us
             : providerPartner?.provider && !ONLINE_METHODS.has(method)
               ? providerPartner.name
-              : "Amanah"),
+              : // A one-time driver / guide (not on the partners list) paid in cash kept the cash.
+                !providerPartner && method === "Cash" && provider && !/^amanah/i.test(provider.trim())
+                ? provider.trim()
+                : "Amanah"),
         charged: a.charged ?? (stripeGross && !paidStays.length ? stripeGross : o.total - stayTotal - passThroughTotal),
         // Stripe charged at its own exchange rate → keep our own figure to show the difference.
         ...(a.charged === undefined && stripeGross && !paidStays.length ? { quoted: o.total - stayTotal - passThroughTotal - fxShare(rest) } : {}),
