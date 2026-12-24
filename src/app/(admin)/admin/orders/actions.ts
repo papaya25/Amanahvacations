@@ -187,13 +187,14 @@ async function finishOrder(
   // the difference is its own line after the card fee, so our prices and the 5% stay as
   // quoted and the total equals what Stripe charged.
   const usdPay = USD_METHODS.includes(input.paymentMethod ?? "");
-  const fx = usdPay ? Math.round(Number(input.fxGain) || 0) : 0;
+  const fxPay = usdPay || input.paymentMethod === "Cash"; // cash can be dollars too
+  const fx = fxPay ? Math.round(Number(input.fxGain) || 0) : 0;
   if (fx) {
     items.push({
       id: "fx",
       kind: "activity",
       title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss",
-      subtitle: `${input.paymentMethod}'s exchange rate vs ours`,
+      subtitle: input.paymentMethod === "Cash" ? "Dollars paid in cash vs our rate" : `${input.paymentMethod}'s exchange rate vs ours`,
       details: [
         `Quoted $${(total + cardFee).toLocaleString("en-US")} MXN${input.fxRate ? ` at ${input.fxRate} MXN/USD` : ""}`,
         ...(input.paidCurrency === "USD" && input.paidAmount && input.paidRate ? [`Client paid ${input.paidAmount} USD at ${input.paidRate}`] : []),
@@ -211,7 +212,7 @@ async function finishOrder(
   // Stripe's fee — or Wise's / PayPal's / the bank's for those payments.
   if (usdPay && (input.stripeFee ?? 0) > 0) acct.fee = Math.round(input.stripeFee!);
   if (usdPay && (input.bankFee ?? 0) > 0) acct.bankFee = Math.round(input.bankFee!);
-  if (usdPay && Number(input.paidAmount) > 0) {
+  if (fxPay && Number(input.paidAmount) > 0) {
     acct.paidAmount = Number(input.paidAmount);
     acct.paidCurrency = input.paidCurrency === "MXN" ? "MXN" : "USD";
     if (acct.paidCurrency === "USD" && Number(input.paidRate) > 0) acct.paidRate = Number(input.paidRate);
@@ -219,7 +220,7 @@ async function finishOrder(
   const ref = input.paymentMethod === "Stripe" ? parseStripeRef(input.stripeRef) : "";
   if (ref) acct.stripeRef = ref;
   if (parts.length) acct.parts = parts;
-  if (usdPay && Number(input.fxRate) > 0) acct.fxRate = Number(input.fxRate);
+  if (fxPay && Number(input.fxRate) > 0) acct.fxRate = Number(input.fxRate);
   return { items, total: total + cardFee + fx, referrer: affiliate?.affiliate ? affiliate.id : null, acct };
 }
 

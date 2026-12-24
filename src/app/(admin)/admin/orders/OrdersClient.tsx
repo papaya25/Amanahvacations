@@ -244,9 +244,10 @@ function OrderForm({
   const stripeOk = f.paymentMethod === "Stripe" && stripeInfo && !("error" in stripeInfo) ? stripeInfo : null;
   // Gain = what Stripe really charged in pesos − our quote (follows price edits); typed by hand without a Stripe ID.
   const usdPay = USD_METHODS.includes(f.paymentMethod);
+  const fxPay = usdPay || f.paymentMethod === "Cash"; // cash can be dollars too (paid to the driver)
   // Wise / bank / PayPal: client paid X USD × the rate they applied = pesos; minus our quote = gain or loss.
   const paidMXN = f.paidCurrency === "USD" ? Math.round(f.paidAmount * f.paidRate) : f.paidAmount;
-  const fxGain = !usdPay ? 0 : stripeOk ? stripeOk.charged - quote : f.paymentMethod === "Stripe" ? f.fxGain : f.paidCurrency === "USD" && paidMXN > 0 ? paidMXN - quote : 0;
+  const fxGain = !fxPay ? 0 : stripeOk ? stripeOk.charged - quote : f.paymentMethod === "Stripe" ? f.fxGain : f.paidCurrency === "USD" && paidMXN > 0 ? paidMXN - quote : 0;
   const feeEstimate = estimateFee("Stripe", price + surcharge);
   const setAct = (i: number, k: keyof Activity, v: string | number) =>
     setF((x) => ({ ...x, activities: x.activities.map((a, j) => (j === i ? { ...a, [k]: v } : a)) }));
@@ -277,8 +278,8 @@ function OrderForm({
     const title = options.find((o) => o.id === f.catalogId)?.name ?? f.title;
     const dates = [...f.activities, ...f.transfers].map((a) => a.date).filter(Boolean).sort();
     const res = await onSubmit({
-      ...f, title, fxGain, fxRate: usdPay ? f.fxRate : 0, bankFee: usdPay ? f.bankFee : 0,
-      paidAmount: usdPay && f.paymentMethod !== "Stripe" ? f.paidAmount : 0,
+      ...f, title, fxGain, fxRate: fxPay ? f.fxRate : 0, bankFee: usdPay ? f.bankFee : 0,
+      paidAmount: fxPay && f.paymentMethod !== "Stripe" ? f.paidAmount : 0,
       stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : usdPay ? f.stripeFee : 0,
       ...(custom ? { totalMXN: price, date: dates[0] ?? "" } : {}),
     });
@@ -365,11 +366,11 @@ function OrderForm({
               {f.paymentMethod === "Card" && surcharge > 0 && <p className="mt-1 text-[11px] text-sage">The 5% goes to the provider&apos;s card processor, not to you.</p>}
             </div>
           )}
-          {usdPay && (() => {
+          {fxPay && (() => {
             const mx = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
             const usd = f.fxRate > 0 ? quote / f.fxRate : 0;
             if (f.paymentMethod !== "Stripe") {
-              // Wise / bank transfer / PayPal: what the client paid, in MXN or USD (+ the rate applied).
+              // Wise / bank transfer / PayPal / cash: what the client paid, in MXN or USD (+ the rate applied).
               const usdPaid = f.paidCurrency === "USD";
               return (
                 <>
@@ -391,7 +392,7 @@ function OrderForm({
                   </div>
                   {usdPaid && (
                     <div>
-                      <span className={labelCls}>Rate applied ({f.paymentMethod})</span>
+                      <span className={labelCls}>{f.paymentMethod === "Cash" ? "Rate the dollars were counted at" : `Rate applied (${f.paymentMethod})`}</span>
                       <input type="number" min={0} step="0.0001" className={inputCls} value={f.paidRate || ""} onChange={(e) => set("paidRate", Number(e.target.value) || 0)} placeholder="MXN per 1 USD they gave, e.g. 19.05" />
                       {paidMXN > 0 && (
                         <p className={`mt-1 text-[11px] leading-[1.5] ${fxGain < 0 ? "text-terracotta" : "text-forest"}`}>
@@ -400,10 +401,12 @@ function OrderForm({
                       )}
                     </div>
                   )}
-                  <div>
-                    <span className={labelCls}>{FEE_LABEL[f.paymentMethod] ?? "Fee"} (MXN)</span>
-                    <input type="number" min={0} className={inputCls} value={f.stripeFee || ""} onChange={(e) => set("stripeFee", Number(e.target.value) || 0)} placeholder="What they kept" />
-                  </div>
+                  {usdPay && (
+                    <div>
+                      <span className={labelCls}>{FEE_LABEL[f.paymentMethod] ?? "Fee"} (MXN)</span>
+                      <input type="number" min={0} className={inputCls} value={f.stripeFee || ""} onChange={(e) => set("stripeFee", Number(e.target.value) || 0)} placeholder="What they kept" />
+                    </div>
+                  )}
                 </>
               );
             }
