@@ -76,6 +76,9 @@ export type OrderInput = {
   fxRate?: number; // Stripe: MXN per USD we used to quote the client
   fxGain?: number; // paid in USD: pesos it became minus our quote (price + 5%) — its own line
   bankFee?: number; // paid in USD: fee to move the money to our Mexican bank
+  paidAmount?: number; // Wise / bank / PayPal: what the client paid…
+  paidCurrency?: "MXN" | "USD"; // …in this currency
+  paidRate?: number; // USD: the rate they applied
   source?: string; // where the client came from — an affiliate name earns commission
   extraActivity?: string; // another activity added to the tour
   extraActivityPrice?: number; // MXN, part of the total charged
@@ -190,8 +193,11 @@ async function finishOrder(
       id: "fx",
       kind: "activity",
       title: fx > 0 ? "Exchange-rate gain" : "Exchange-rate loss",
-      subtitle: "Stripe's exchange rate vs ours",
-      details: [`Quoted $${(total + cardFee).toLocaleString("en-US")} MXN${input.fxRate ? ` at ${input.fxRate} MXN/USD` : ""}`],
+      subtitle: `${input.paymentMethod}'s exchange rate vs ours`,
+      details: [
+        `Quoted $${(total + cardFee).toLocaleString("en-US")} MXN${input.fxRate ? ` at ${input.fxRate} MXN/USD` : ""}`,
+        ...(input.paidCurrency === "USD" && input.paidAmount && input.paidRate ? [`Client paid ${input.paidAmount} USD at ${input.paidRate}`] : []),
+      ],
       total: fx,
       people,
       meta: { date, currency: "MXN", manual_cost: "0", fx: "1" },
@@ -205,6 +211,11 @@ async function finishOrder(
   // Stripe's fee — or Wise's / PayPal's / the bank's for those payments.
   if (usdPay && (input.stripeFee ?? 0) > 0) acct.fee = Math.round(input.stripeFee!);
   if (usdPay && (input.bankFee ?? 0) > 0) acct.bankFee = Math.round(input.bankFee!);
+  if (usdPay && Number(input.paidAmount) > 0) {
+    acct.paidAmount = Number(input.paidAmount);
+    acct.paidCurrency = input.paidCurrency === "MXN" ? "MXN" : "USD";
+    if (acct.paidCurrency === "USD" && Number(input.paidRate) > 0) acct.paidRate = Number(input.paidRate);
+  }
   const ref = input.paymentMethod === "Stripe" ? parseStripeRef(input.stripeRef) : "";
   if (ref) acct.stripeRef = ref;
   if (parts.length) acct.parts = parts;
@@ -406,7 +417,7 @@ export async function updateOrder(id: string, input: OrderInput): Promise<{ ok: 
     if ("error" in built) return { ok: false, error: built.error };
     // The form now owns price, cost, provider and fee: drop older overrides.
     // …and the frozen accounting snapshot, so the edited booking re-freezes with its new numbers.
-    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, fxRate: _fr, bankFee: _bf, ...rest } = prevAcct;
+    const { fee: _fee, feeExact: _fx, cost: _c, provider: _p, charged: _ch, received: _r, net: _n, stripeRef: _sr, parts: _pt, frozen: _fz, fxRate: _fr, bankFee: _bf, paidAmount: _pa, paidCurrency: _pc, paidRate: _prt, ...rest } = prevAcct;
     patch = {
       ...customer,
       items: built.items,

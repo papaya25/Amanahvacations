@@ -66,12 +66,16 @@ type Fields = {
   fxRate: number; // MXN per USD we used to quote the client (e.g. 17.5)
   fxGain: number; // pesos it really became minus our quote (price + 5%): their exchange rate vs ours
   bankFee: number; // fee to move the money to our Mexican bank
+  paidAmount: number; // Wise / bank / PayPal: what the client paid…
+  paidCurrency: "MXN" | "USD"; // …in this currency
+  paidRate: number; // USD: the rate Wise / the bank / PayPal applied
 };
 
 const BLANK: Fields = {
   kind: "tour", catalogId: "", title: "", customerName: "", customerPhone: "", customerEmail: "", people: 2, date: "",
   totalMXN: 0, paymentMethod: "Cash", cardSurcharge: true, stripeFee: 0, stripeRef: "", source: "WhatsApp / direct",
   extraActivity: "", extraActivityPrice: 0, customization: "", costMXN: 0, performedBy: "", notes: "", parts: [], activities: [], transfers: [], fxRate: 0, fxGain: 0, bankFee: 0,
+  paidAmount: 0, paidCurrency: "USD", paidRate: 0,
 };
 
 /** "2026-10-29" or "August 26, 2026" → YYYY-MM-DD for the date input. */
@@ -127,6 +131,9 @@ function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
     fxRate: Number((o.acct as { fxRate?: number } | null)?.fxRate) || 0,
     fxGain: fx?.total ?? 0,
     bankFee: Number((o.acct as { bankFee?: number } | null)?.bankFee) || 0,
+    paidAmount: Number((o.acct as { paidAmount?: number } | null)?.paidAmount) || 0,
+    paidCurrency: (o.acct as { paidCurrency?: string } | null)?.paidCurrency === "MXN" ? "MXN" : "USD",
+    paidRate: Number((o.acct as { paidRate?: number } | null)?.paidRate) || 0,
   };
 }
 
@@ -237,7 +244,9 @@ function OrderForm({
   const stripeOk = f.paymentMethod === "Stripe" && stripeInfo && !("error" in stripeInfo) ? stripeInfo : null;
   // Gain = what Stripe really charged in pesos − our quote (follows price edits); typed by hand without a Stripe ID.
   const usdPay = USD_METHODS.includes(f.paymentMethod);
-  const fxGain = !usdPay ? 0 : stripeOk ? stripeOk.charged - quote : f.fxGain;
+  // Wise / bank / PayPal: client paid X USD × the rate they applied = pesos; minus our quote = gain or loss.
+  const paidMXN = f.paidCurrency === "USD" ? Math.round(f.paidAmount * f.paidRate) : f.paidAmount;
+  const fxGain = !usdPay ? 0 : stripeOk ? stripeOk.charged - quote : f.paymentMethod === "Stripe" ? f.fxGain : f.paidCurrency === "USD" && paidMXN > 0 ? paidMXN - quote : 0;
   const feeEstimate = estimateFee("Stripe", price + surcharge);
   const setAct = (i: number, k: keyof Activity, v: string | number) =>
     setF((x) => ({ ...x, activities: x.activities.map((a, j) => (j === i ? { ...a, [k]: v } : a)) }));
@@ -269,6 +278,7 @@ function OrderForm({
     const dates = [...f.activities, ...f.transfers].map((a) => a.date).filter(Boolean).sort();
     const res = await onSubmit({
       ...f, title, fxGain, fxRate: usdPay ? f.fxRate : 0, bankFee: usdPay ? f.bankFee : 0,
+      paidAmount: usdPay && f.paymentMethod !== "Stripe" ? f.paidAmount : 0,
       stripeFee: f.paymentMethod === "Stripe" ? f.stripeFee || (f.stripeRef ? 0 : feeEstimate) : usdPay ? f.stripeFee : 0,
       ...(custom ? { totalMXN: price, date: dates[0] ?? "" } : {}),
     });
@@ -359,8 +369,8 @@ function OrderForm({
             const mx = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
             const usd = f.fxRate > 0 ? quote / f.fxRate : 0;
             if (f.paymentMethod !== "Stripe") {
-              // Wise / bank transfer / PayPal: no Stripe to ask — type the pesos it became.
-              const became = quote + f.fxGain;
+              // Wise / bank transfer / PayPal: what the client paid, in MXN or USD (+ the rate applied).
+              const usdPaid = f.paidCurrency === "USD";
               return (
                 <>
                   <div>
@@ -369,15 +379,27 @@ function OrderForm({
                     {usd > 0 && <p className="mt-1 text-[11px] text-sage">{mx(quote)} MXN ÷ {f.fxRate} = <strong className="text-ink">{Math.round(usd).toLocaleString("en-US")} USD</strong> asked from the client</p>}
                   </div>
                   <div>
-                    <span className={labelCls}>Pesos it became (MXN)</span>
-                    <input type="number" min={0} className={inputCls} value={f.fxGain ? became : ""} onChange={(e) => set("fxGain", e.target.value ? Math.round(Number(e.target.value)) - quote : 0)} placeholder={`At ${f.paymentMethod}'s rate, before fees`} />
-                    {f.fxGain !== 0 && (
-                      <p className={`mt-1 text-[11px] leading-[1.5] ${fxGain < 0 ? "text-terracotta" : "text-forest"}`}>
-                        Exchange-rate {fxGain > 0 ? "gain" : "loss"}: {mx(became)} − your quote {mx(quote)} = <strong>{fxGain < 0 ? "−" : "+"}{mx(Math.abs(fxGain))}</strong>
-                        {usd > 0 && <span className="text-sage"> · their rate ≈ {(became / usd).toFixed(2)} vs your {f.fxRate}</span>}
-                      </p>
-                    )}
+                    <span className={labelCls}>Client paid</span>
+                    <div className="flex gap-2">
+                      <input type="number" min={0} step="0.01" className={`${inputCls} min-w-0 flex-1`} value={f.paidAmount || ""} onChange={(e) => set("paidAmount", Number(e.target.value) || 0)} placeholder={usdPaid ? "e.g. 1837" : "e.g. 32150"} />
+                      <select aria-label="Currency the client paid in" className={`${inputCls} !w-[92px] shrink-0`} value={f.paidCurrency} onChange={(e) => set("paidCurrency", e.target.value as "MXN" | "USD")}>
+                        <option value="USD">USD</option>
+                        <option value="MXN">MXN</option>
+                      </select>
+                    </div>
+                    {!usdPaid && f.paidAmount > 0 && f.paidAmount !== quote && <p className="mt-1 text-[11px] text-sage">Your quote is {mx(quote)} — paid in pesos, so no exchange-rate gain.</p>}
                   </div>
+                  {usdPaid && (
+                    <div>
+                      <span className={labelCls}>Rate applied ({f.paymentMethod})</span>
+                      <input type="number" min={0} step="0.0001" className={inputCls} value={f.paidRate || ""} onChange={(e) => set("paidRate", Number(e.target.value) || 0)} placeholder="MXN per 1 USD they gave, e.g. 19.05" />
+                      {paidMXN > 0 && (
+                        <p className={`mt-1 text-[11px] leading-[1.5] ${fxGain < 0 ? "text-terracotta" : "text-forest"}`}>
+                          {f.paidAmount.toLocaleString("en-US")} USD × {f.paidRate} = {mx(paidMXN)} − your quote {mx(quote)} = <strong>{fxGain < 0 ? "−" : "+"}{mx(Math.abs(fxGain))}</strong> exchange-rate {fxGain < 0 ? "loss" : "gain"}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div>
                     <span className={labelCls}>{FEE_LABEL[f.paymentMethod] ?? "Fee"} (MXN)</span>
                     <input type="number" min={0} className={inputCls} value={f.stripeFee || ""} onChange={(e) => set("stripeFee", Number(e.target.value) || 0)} placeholder="What they kept" />
