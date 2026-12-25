@@ -95,7 +95,7 @@ export const VIP_CONTENT_EN: VipContent = {
   mantra2: "Your pace.",
   mantra3: "Your rules.",
   services: [
-    { title: "Private Transportation", desc: "From the moment you land, luxury vehicles and a personal driver are ready. No waiting, no sharing — just seamless arrivals and departures." },
+    { title: "Private Transportation", desc: "From the moment you land, a luxury SUV (Cadillac Escalade, Chevrolet Suburban or Ford Explorer) and a personal driver are ready. No waiting, no sharing — just seamless arrivals and departures." },
     { title: "Dedicated Local Guide", desc: "Your expert guide unlocks the real Riviera Maya — from hidden ruins to local markets, with stories, knowledge, and access no map can provide." },
     { title: "24/7 Dedicated Concierge", desc: "Your personal concierge handles every request, anticipates every need, and ensures your experience is flawless from start to finish." },
     { title: "Yacht & Ocean Experiences", desc: "Private yacht excursions across the Caribbean, exclusive beach setups, and access to the most breathtaking hidden spots in the region." },

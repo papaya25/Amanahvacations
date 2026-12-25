@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
 import { localizeMetadata } from "@/lib/i18n/metadata";
-import { pageAlternates } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, pageAlternates } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
+import Faq from "@/components/Faq";
 import VipClient from "./VipClient";
 import { VIP_CONTENT_EN, type VipContent } from "./content";
 import { translateMany } from "@/lib/i18n/translate";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import "./vip.css";
+
+const FAQS = [
+  { q: "Can you plan a whole luxury vacation in the Riviera Maya?", a: "Yes. One team in Playa del Carmen arranges everything: your villa, condo or resort, a private chef, a private yacht, a luxury SUV with a driver, private tours and a 24/7 concierge. You choose what you want and we take care of the details." },
+  { q: "Do you offer luxury private tours?", a: "Yes. Every [tour](/tours) is private, only for your group. VIP guests can add a luxury SUV, a private chef or a [private yacht](/destinations/private-yacht), and the day follows your pace." },
+  { q: "Which luxury SUVs can I choose?", a: "A Cadillac Escalade, a Chevrolet Suburban or a Ford Explorer, always with a private driver. Use it for the airport, your tours, dinners and evenings out." },
+  { q: "Can the private chef cook halal?", a: "Yes. On request, your private chef cooks with halal meat." },
+  { q: "How much does a luxury vacation with you cost?", a: "Every VIP trip is tailored, so the price depends on your dates, your group and what you choose. Tell us about your trip and we send you a personal proposal." },
+];
 
 export async function generateMetadata({
   params,
@@ -15,9 +25,9 @@ export async function generateMetadata({
   const { locale } = await params;
   return localizeMetadata(locale, {
 
-  title: "VIP Experience — Luxury Without Limits",
+  title: "Luxury & VIP Vacations in the Riviera Maya",
   description:
-    "A fully personalized VIP journey in the Riviera Maya: private transportation, dedicated guide, 24/7 concierge, yacht experiences, private chef, luxury villas and the region's finest resorts.",
+    "Luxury vacations and private tours in the Riviera Maya, planned for you from Playa del Carmen: villa or resort, private chef, yacht, luxury SUV with driver and a 24/7 concierge.",
     alternates: pageAlternates(locale, "/vip"),
   });
 }
@@ -81,9 +91,24 @@ export default async function VipPage({
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : "en";
   const content = await translateVipContent(locale);
+  const [heading, eyebrow, ...faqTexts] = await translateMany(
+    ["Luxury travel questions", "Good to know", ...FAQS.flatMap((f) => [f.q, f.a])],
+    locale
+  );
+  const faqs = FAQS.map((_, i) => ({ q: faqTexts[i * 2], a: faqTexts[i * 2 + 1] }));
   return (
     <main>
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Luxury & VIP Vacations", path: "/vip" },
+          ]),
+          faqSchema(FAQS),
+        ]}
+      />
       <VipClient content={content} />
+      <Faq items={faqs} heading={heading} eyebrow={eyebrow} dark />
     </main>
   );
 }

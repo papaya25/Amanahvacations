@@ -46,7 +46,7 @@ ${parks.map(line).join("\n")}
 ## Guides & services
 - [Halal-friendly travel in the Riviera Maya](${SITE_URL}/halal)
 - [Private airport transfers from Cancún airport](${SITE_URL}/airport-transfers)
-- [VIP vacations](${SITE_URL}/vip)
+- [Luxury and VIP vacations in the Riviera Maya](${SITE_URL}/vip): one team plans the whole trip: villa, condo or resort, private chef, private yacht, luxury SUV with driver, private tours and a 24/7 concierge
 ${BLOG_POSTS.map((b) => `- [${b.title}](${SITE_URL}${blogPath(b.slug)}): ${b.excerpt}`).join("\n")}
 
 ## Optional

@@ -37,6 +37,7 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
     if ("list" in b) return b.list.map(put);
     if ("table" in b) return { head: b.table.head.map(put), rows: b.table.rows.map((r) => r.map(put)) };
     if ("places" in b) return b.places.map((pl) => put(pl.desc));
+    if ("gallery" in b) return -1; // names and credits stay as written
     return put(b.alt);
   }
   const tr = await translateMany(src, locale);
@@ -146,6 +147,22 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
             </li>
           ))}
         </ol>
+      );
+    if ("gallery" in b)
+      return (
+        <div key={key} className="!mt-8 grid gap-5 sm:grid-cols-3">
+          {b.gallery.map((g) => (
+            <figure key={g.img}>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[16px]">
+                <Image src={g.img} alt={g.name} fill unoptimized sizes="(max-width: 640px) 100vw, 280px" className="object-cover" />
+              </div>
+              <figcaption className="mt-2.5 text-[15px] font-semibold leading-[1.4] text-ink">
+                {g.name}
+                <span className="mt-0.5 block text-[12px] font-normal text-ink/70">© {rich(g.credit)}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       );
     return (
       <figure key={key} className="relative !mt-8 aspect-[16/8] overflow-hidden rounded-[20px]">
