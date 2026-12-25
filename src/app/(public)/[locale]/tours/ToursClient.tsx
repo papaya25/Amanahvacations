@@ -14,7 +14,7 @@ import type { AdminTour as AdminTourInput } from "@/lib/content/tours";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { localizeHref } from "@/lib/i18n/config";
 import { slugify, tourPath, tourSlug } from "@/lib/catalogSlugs";
-import { MIN_TOUR_PEOPLE, TOURS, parseTierPrices, tourPaxOptions, tourTotalFor, type Tour, type Stop } from "./data";
+import { AKUMAL_BOAT, MIN_TOUR_PEOPLE, TOURS, akumalBoatTotal, parseTierPrices, tourPaxOptions, tourTotalFor, type Tour, type Stop } from "./data";
 import type { Activity } from "../packages/data";
 import ActivityPicker, { activityChargeTotal } from "@/components/ActivityPicker";
 import TourParkTabs from "@/components/TourParkTabs";
@@ -81,6 +81,7 @@ export default function ToursClient({
   const [people, setPeople] = useState<Record<number, number>>({});
   const [dates, setDates] = useState<Record<number, string>>({});
   const [openItin, setOpenItin] = useState<Record<number, boolean>>({});
+  const [boat, setBoat] = useState<Record<number, boolean>>({}); // The Ultimate Akumal Experience chosen
   const [modalTour, setModalTour] = useState<Tour | null>(null);
   const [comment, setComment] = useState("");
   /* "Just One Activity?" section */
@@ -154,7 +155,8 @@ export default function ToursClient({
     const tierTotal = tourTotalFor(t, ppl);
     const legacyUnit =
       t.price != null && t.offer != null && t.offer < t.price ? t.offer : (t.price as number);
-    const total = tierTotal ?? legacyUnit * ppl;
+    const boatExtra = boat[idx] ? akumalBoatTotal(t.key, ppl) : 0;
+    const total = (tierTotal ?? legacyUnit * ppl) + boatExtra;
     add({
       kind: "tour",
       title: t.name,
@@ -164,6 +166,7 @@ export default function ToursClient({
         fmtDate(date),
         `${ppl} ${ppl === 1 ? "person" : "people"}`,
         t.dur,
+        ...(boatExtra ? [`+ ${AKUMAL_BOAT.name}`] : []),
       ],
       total,
       people: ppl,
@@ -174,6 +177,7 @@ export default function ToursClient({
         currency: "MXN",
         people: String(ppl),
         date: fmtDate(date),
+        ...(boatExtra ? { akumal_boat: "1" } : {}),
       },
     });
     router.push(localizeHref("/checkout", locale));
@@ -251,7 +255,8 @@ export default function ToursClient({
             const ppl = paxOf(idx);
             const tiered = tourPaxOptions(t).length > 0;
             const tierTotal = tourTotalFor(t, ppl);
-            const total = tierTotal ?? (t.price ? t.price * ppl : 0);
+            const boatOffer = akumalBoatTotal(t.key, ppl); // 0 unless an Akumal tour with 4+ people
+            const total = (tierTotal ?? (t.price ? t.price * ppl : 0)) + (boat[idx] ? boatOffer : 0);
             const perPerson = total > 0 ? Math.round(total / ppl) : 0;
             // Legacy per-person offers only apply to tours without tier pricing.
             const hasOffer = !tiered && t.price != null && t.offer != null && t.offer < t.price;
@@ -371,6 +376,21 @@ export default function ToursClient({
                             </div>
                           </div>
                         </div>
+                        {boatOffer > 0 && (
+                          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "10px 0 2px", fontSize: 13, lineHeight: 1.4, cursor: "pointer" }}>
+                            <input
+                              type="checkbox"
+                              checked={!!boat[idx]}
+                              onChange={(e) => setBoat((p) => ({ ...p, [idx]: e.target.checked }))}
+                              style={{ marginTop: 3, accentColor: "var(--at-clay, #c8693a)" }}
+                            />
+                            <span>
+                              <strong>{dict.tourc_akumal_boat}</strong> · +{format(AKUMAL_BOAT.perPerson)} {dict.pkgc_per_person}
+                              <br />
+                              <span style={{ fontSize: 12, color: "var(--at-sage, #6b7b6c)" }}>{dict.tourc_akumal_boat_sub}</span>
+                            </span>
+                          </label>
+                        )}
                         <div className="at-price-row">
                           <div className="at-label">{dict.tourc_pricing}</div>
                           <div className="at-amount">
@@ -403,6 +423,7 @@ export default function ToursClient({
                         <div className="at-private-note">
                           🔒 {dict.tourc_private_note}
                         </div>
+                        {t.key === "cozumel" && <div className="at-private-note">⛵ {dict.tourc_cozumel_note}</div>}
                       </>
                     )}
                   </div>

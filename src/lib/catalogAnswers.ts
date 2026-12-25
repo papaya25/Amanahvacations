@@ -57,9 +57,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:akumal-sea-turtles-cenotes": {
     metaTitle: "Private Akumal Tour from Playa del Carmen: Turtles & Cenote",
     metaDescription:
-      "Snorkel with sea turtles in Akumal, swim in a spring-fed lagoon and Cenote Dos Ojos on a private tour from Playa del Carmen. Hotel pickup, about 6 hours.",
+      "Snorkel with sea turtles in Akumal Bay and swim in Cenote Dos Ojos on a private tour from Playa del Carmen. Hotel pickup, about 6 hours.",
     about:
-      "This private Akumal tour from Playa del Carmen combines a cenote and the sea in one relaxed day of about 6 hours. You start in the clear, shaded water of Cenote Dos Ojos. Then, in Akumal, a small boat takes you along the coast to a small spring-fed lagoon to swim and snorkel, and after that to the reef in Akumal Bay, where sea turtles, tropical fish and coral live. Afterwards there is free time on Akumal beach. The turtles are wild, so nobody can promise a sighting. A life jacket is mandatory for everyone in the turtle area.",
+      "This private Akumal tour from Playa del Carmen combines a cenote and the sea in one relaxed day of about 6 hours. You start in the clear, shaded water of Cenote Dos Ojos. Then, in Akumal, you snorkel the reef in Akumal Bay, where sea turtles, tropical fish and coral live. Groups of 4 or more can add The Ultimate Akumal Experience: a small boat along the coast to see Akumal from the sea, then to a spring-fed lagoon to swim and snorkel. Afterwards there is free time on Akumal beach. The turtles are wild, so nobody can promise a sighting. A life jacket is mandatory for everyone in the turtle area.",
     faqs: [
       {
         q: "From what age can children snorkel with the turtles?",
@@ -124,6 +124,10 @@ const ANSWERS: Record<string, CatalogAnswers> = {
       },
       { q: "Is the ferry ticket included?", a: "Yes. The ferry from Playa del Carmen to Cozumel (about 35–45 minutes) is included." },
       {
+        q: "Is there a minimum group size?",
+        a: "You can book from 2 people. The boat is private, so we recommend a group of 4 or more to share the cost.",
+      },
+      {
         q: "What's in the ceviche? Is there shrimp?",
         a: "The ceviche is normally a mix of seafood, but we prepare it the way you prefer — fish only, no shrimp, or whatever suits you.",
       },
@@ -133,9 +137,9 @@ const ANSWERS: Record<string, CatalogAnswers> = {
   "tour:tulum-akumal": {
     metaTitle: "Private Tulum & Akumal Tour from Playa del Carmen",
     metaDescription:
-      "Tulum ruins, Cenote Dos Ojos, and a boat to a spring-fed lagoon and sea turtles in Akumal, in one private day from Playa del Carmen. Hotel pickup included.",
+      "Tulum ruins, Cenote Dos Ojos and snorkeling with sea turtles in Akumal, in one private day from Playa del Carmen. Hotel pickup included.",
     about:
-      "This private Tulum and Akumal tour fits three of the Riviera Maya's favourite places into one full day from Playa del Carmen: the Maya ruins of Tulum above the sea, a swim in Cenote Dos Ojos, and Akumal by small boat, first to a spring-fed lagoon to swim and snorkel, then to the reef where sea turtles feed. It suits visitors with only a few days. If you prefer a slower pace, choose the separate Tulum or Akumal tour instead.",
+      "This private Tulum and Akumal tour fits three of the Riviera Maya's favourite places into one full day from Playa del Carmen: the Maya ruins of Tulum above the sea, a swim in Cenote Dos Ojos, and snorkeling on the reef in Akumal where sea turtles feed. Groups of 4 or more can add a small boat to a spring-fed lagoon (The Ultimate Akumal Experience). It suits visitors with only a few days. If you prefer a slower pace, choose the separate Tulum or Akumal tour instead.",
     faqs: [SNORKEL_HEALTH],
   },
   "tour:ruta-de-cenotes": {

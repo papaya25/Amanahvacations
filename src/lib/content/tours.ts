@@ -10,6 +10,7 @@
 
 import { getSavedContent } from "@/lib/content/site";
 import { MIN_TOUR_PEOPLE, TOURS, parseTierPrices, tourTotalFor } from "@/app/(public)/[locale]/tours/data";
+export { akumalBoatTotal } from "@/app/(public)/[locale]/tours/data";
 
 export type TourStop = { time: string; place: string; desc: string };
 

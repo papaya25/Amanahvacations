@@ -41,6 +41,12 @@ export function parseTierPrices(prices?: Record<string, number>): Record<number,
 /** Every tour is booked for at least 2 people (Maher, Nov 2026). */
 export const MIN_TOUR_PEOPLE = 2;
 
+/** The Ultimate Akumal Experience (boat along the coast + spring-fed lagoon):
+    only possible from 4 people, an optional extra per person on the Akumal tours. */
+export const AKUMAL_BOAT = { name: "The Ultimate Akumal Experience", tours: ["akumalcenotes", "akumaltulum"], minPeople: 4, perPerson: 800 };
+export const akumalBoatTotal = (key: string | null | undefined, people: number) =>
+  key && AKUMAL_BOAT.tours.includes(key) && people >= AKUMAL_BOAT.minPeople ? AKUMAL_BOAT.perPerson * people : 0;
+
 export function tourPaxOptions(t: Pick<Tour, "groupPrices">): number[] {
   return t.groupPrices
     ? Object.keys(t.groupPrices).map(Number).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
@@ -67,11 +73,11 @@ export const TOURS: Tour[] = [
     dur: "6 hours", price: 3500,
     groupPrices: { 2: 7000, 3: 9750, 4: 12000, 5: 13750, 6: 15000 },
     img: "/images/tours/akumalcenotes.jpg",
-    desc: "Swim through the sacred chambers of Cenote Dos Ojos, then take a small boat to a spring-fed lagoon and snorkel alongside sea turtles in Akumal Bay.",
+    desc: "Swim through the sacred chambers of Cenote Dos Ojos, then snorkel alongside sea turtles in Akumal Bay.",
     stops: [
       ["Morning · Private Pickup", "Playa del Carmen", "Private, air-conditioned van pickup from your hotel or villa. Cold water and refreshments on board."],
       ["1–2 Hours", "Cenote Dos Ojos", "Swim through crystal-clear water beneath ancient limestone formations."],
-      ["Midday · Boat, Lagoon & Snorkel", "Akumal Bay", "The Ultimate Akumal Experience: a small boat takes you along the coast to see Akumal from the sea, then to a spring-fed lagoon to swim and snorkel. After that, you snorkel the reef among sea turtles, tropical fish, and living coral."],
+      ["Midday · Snorkel", "Akumal Bay", "Snorkel the reef among sea turtles, tropical fish, and living coral. Groups of 4 or more can add The Ultimate Akumal Experience: a small boat along the coast to see Akumal from the sea, then to a spring-fed lagoon to swim and snorkel."],
       ["Afternoon · At Leisure", "Akumal Beach", "Free time on the sand to rinse off and relax before the drive back."],
       ["Return", "Back to Playa del Carmen", ""],
     ],
@@ -129,7 +135,7 @@ export const TOURS: Tour[] = [
       ["Morning · Private Pickup", "Playa del Carmen", "Private, air-conditioned van pickup."],
       ["Swim & Explore", "Cenote Dos Ojos", "A refreshing swim beneath limestone formations."],
       ["Guided Tour", "Tulum Archaeological Site", "The clifftop Maya ruins above the Caribbean."],
-      ["Boat, Lagoon & Snorkel", "Akumal Bay", "The Ultimate Akumal Experience: a small boat takes you along the coast to a spring-fed lagoon to swim and snorkel, then you snorkel the reef among sea turtles and living coral."],
+      ["Snorkel", "Akumal Bay", "Snorkel the reef among sea turtles and living coral. Groups of 4 or more can add The Ultimate Akumal Experience: a small boat along the coast to a spring-fed lagoon to swim and snorkel."],
       ["Return", "Back to Playa del Carmen", ""],
     ],
   },

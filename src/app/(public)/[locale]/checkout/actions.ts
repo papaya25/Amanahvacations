@@ -14,7 +14,7 @@ import { createPayPalOrder, paypalConfigured } from "@/lib/paypal";
 import { createMercadoPagoPreference, mercadoPagoConfigured } from "@/lib/mercadopago";
 import { notifyNewOrder } from "@/lib/orderEmails";
 import { getSessionUser } from "@/lib/supabase/serverAuth";
-import { getTourLineTotal } from "@/lib/content/tours";
+import { akumalBoatTotal, getTourLineTotal } from "@/lib/content/tours";
 import { getActivityLineTotal, getPackageLineTotal } from "@/lib/content/packages";
 import { getPublicContent } from "@/lib/content/site";
 import { getPartners } from "@/lib/content/partners";
@@ -167,7 +167,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
           // Group-tier pricing: the total for this group size (discount built
           // in), never a flat per-person multiplication.
           const serverTotal = await getTourLineTotal(it.meta.tour_key, people);
-          if (serverTotal !== null) return { ...it, total: serverTotal };
+          // + The Ultimate Akumal Experience when chosen (groups of 4+ only).
+          const boat = it.meta.akumal_boat === "1" ? akumalBoatTotal(it.meta.tour_key, people) : 0;
+          if (serverTotal !== null) return { ...it, total: serverTotal + boat };
         } else if (it.kind === "package" && it.meta?.pkgId && it.meta.pkgId !== "tour") {
           const addonIds = (it.meta.addon_ids ?? "")
             .split(",")
