@@ -11,7 +11,7 @@ export type Block =
   | { places: Place[] }
   | { img: string; alt: string }
   /** Photo row. Licensed photos need the credit shown: "[Author](source), [CC BY 4.0](license)". */
-  | { gallery: { img: string; name: string; credit: string }[] }
+  | { gallery: { img: string; name: string; credit?: string }[] }
   | { h3: string };
 
 export type Section = { id: string; title: string; blocks: Block[] };

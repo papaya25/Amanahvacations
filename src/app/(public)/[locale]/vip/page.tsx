@@ -12,7 +12,7 @@ import "./vip.css";
 const FAQS = [
   { q: "Can you plan a whole luxury vacation in the Riviera Maya?", a: "Yes. One team in Playa del Carmen arranges everything: your villa, condo or resort, a private chef, a private yacht, a luxury SUV with a driver, private tours and a 24/7 concierge. You choose what you want and we take care of the details." },
   { q: "Do you offer luxury private tours?", a: "Yes. Every [tour](/tours) is private, only for your group. VIP guests can add a luxury SUV, a private chef or a [private yacht](/destinations/private-yacht), and the day follows your pace." },
-  { q: "Which luxury SUVs can I choose?", a: "A Cadillac Escalade, a Chevrolet Suburban or a Ford Explorer, always with a private driver. Use it for the airport, your tours, dinners and evenings out." },
+  { q: "Which luxury SUVs can I choose?", a: "A Cadillac Escalade, a Chevrolet Suburban or a Ford Expedition, always with a private driver. Use it for the airport, your tours, dinners and evenings out." },
   { q: "Can the private chef cook halal?", a: "Yes. On request, your private chef cooks with halal meat." },
   { q: "How much does a luxury vacation with you cost?", a: "Every VIP trip is tailored, so the price depends on your dates, your group and what you choose. Tell us about your trip and we send you a personal proposal." },
 ];

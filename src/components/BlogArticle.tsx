@@ -158,7 +158,7 @@ export default async function BlogArticle({ article: a, locale }: { article: Art
               </div>
               <figcaption className="mt-2.5 text-[15px] font-semibold leading-[1.4] text-ink">
                 {g.name}
-                <span className="mt-0.5 block text-[12px] font-normal text-ink/70">© {rich(g.credit)}</span>
+                {g.credit && <span className="mt-0.5 block text-[12px] font-normal text-ink/70">© {rich(g.credit)}</span>}
               </figcaption>
             </figure>
           ))}

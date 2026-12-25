@@ -66,12 +66,12 @@ export const vip: Article = {
         { list: [
           "Cadillac Escalade: the most luxurious choice, for guests who want to arrive in style.",
           "Chevrolet Suburban: a full-size SUV with plenty of room for a family and its luggage.",
-          "Ford Explorer: a comfortable, smaller SUV for a couple or a small family.",
+          "Ford Expedition: a modern full-size SUV with three rows of seats, for families and small groups.",
         ] },
         { gallery: [
-          { img: "/images/suv/escalade.jpg", name: "Cadillac Escalade", credit: "[Kevauto](https://commons.wikimedia.org/wiki/File:2021_Cadillac_Escalade_Premium_Luxury,_front_3.7.22.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)" },
-          { img: "/images/suv/suburban.jpg", name: "Chevrolet Suburban", credit: "[RL GNZLZ](https://commons.wikimedia.org/wiki/File:Chevrolet_Suburban_Z71_2022.jpg), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)" },
-          { img: "/images/suv/explorer.jpg", name: "Ford Explorer", credit: "[OWS Photography](https://commons.wikimedia.org/wiki/File:Ford_Explorer_ST_%28U625%29_Washington_DC_Metro_Area,_USA_%282%29.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" },
+          { img: "/images/suv/escalade.jpg", name: "Cadillac Escalade" },
+          { img: "/images/suv/suburban.jpg", name: "Chevrolet Suburban" },
+          { img: "/images/suv/expedition.jpg", name: "Ford Expedition" },
         ] },
         { p: "Photos show the models; the color and year of your vehicle may differ. Tell us your dates, your group size and how much luggage you have, and we confirm the right vehicle and its price. If you only need a simple ride from the airport, see our [private airport transfers](/airport-transfers)." },
       ],
@@ -87,7 +87,7 @@ export const vip: Article = {
   faqs: [
     { q: "What is included in a VIP vacation?", a: "It is built around you: typically a luxury SUV with a private driver, a luxury villa or condo, private tours, a private yacht day, a private chef and our 24/7 concierge. You choose what you want; we arrange every detail." },
     { q: "Is your concierge really available 24/7?", a: "Yes. Our concierge team can be reached day and night throughout your trip." },
-    { q: "Can you arrange a Cadillac Escalade or a Suburban with a driver?", a: "Yes. VIP guests can ask for a Cadillac Escalade, a Chevrolet Suburban or a Ford Explorer with a private driver, for airport transfers, tours and evenings out. The price depends on the vehicle, the route and the hours, so we confirm it with your dates." },
+    { q: "Can you arrange a Cadillac Escalade or a Suburban with a driver?", a: "Yes. VIP guests can ask for a Cadillac Escalade, a Chevrolet Suburban or a Ford Expedition with a private driver, for airport transfers, tours and evenings out. The price depends on the vehicle, the route and the hours, so we confirm it with your dates." },
     { q: "Can a private chef cook halal?", a: "Yes. On request, your private chef cooks with halal meat." },
     { q: "Do you book hotels for VIP guests?", a: "Yes. Tell us which hotel you like, or ask us to suggest one, and we book it with the rest of your trip. Many guests prefer a Mareazul condo or a private villa, which give you more space and privacy." },
     { q: "How much does a VIP trip cost?", a: "Every VIP trip is tailored, so the price depends on your dates, group size and the experiences you choose. [Tell us about your trip](/vip) and we will send you a personal proposal." },
