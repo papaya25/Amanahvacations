@@ -120,6 +120,8 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   const faqsEn = [...(extra.faqs ?? []), ...faqsFor(p)];
   const from = perPersonFrom(p);
   const smallest = p.tiers[0];
+  // The "from" price is the cheapest per person — say which group size gets it, so it doesn't clash with the 2-people total.
+  const fromPax = !p.perPerson && p.tiers.length > 1 ? p.tiers.find(([pax, total]) => Math.round(total / pax) === from)?.[0] : undefined;
 
   /* Translate everything in one pass (cached per string). */
   const eyebrow =
@@ -131,7 +133,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
     "Ask us on WhatsApp", "Private · Family safe · Halal friendly", "On request — we arrange it personally with you.",
     "total for", "More", kind === "tour" ? "private tours" : kind === "package" ? "packages" : "parks", "View all →",
     "Home", listing.crumb, "Good to know", `${p.name} — your questions answered`, "100% private",
-    "Watch video", "Close",
+    "Watch video", "Close", "per person in a group of",
   ];
   const content = [
     p.name, p.sub, p.dur, ...introEn,
@@ -145,7 +147,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
   const [
     tEyebrow, tDuration, tFrom, tPerPerson, tPickup, tPrivate, tAbout, tKind, tItinerary, tDayByDay, tIncludedDay, tIncludes,
     tWeek, tGroupPrice, tPeople, tBook, tBookHint, tAsk, tTags, tOnReq, tTotalFor, tMore, tMoreKind, tViewAll,
-    tHome, tCrumb, tFaqEyebrow, tFaqHeading, tOnlyYours, tWatch, tClose,
+    tHome, tCrumb, tFaqEyebrow, tFaqHeading, tOnlyYours, tWatch, tClose, tPerPersonGroup,
   ] = tr;
   let i = labels.length;
   const name = tr[i++];
@@ -329,7 +331,7 @@ export default async function CatalogDetail({ kind, slug, locale: rawLocale }: {
                   <div className="text-[10.5px] font-semibold uppercase tracking-[3px] text-gold">{tFrom}</div>
                   <div className="mt-1 font-serif text-[38px] font-semibold leading-none">{from ? <Price mxn={from} /> : "—"}</div>
                   <div className="mt-1 text-[13px] text-white/70">
-                    {tPerPerson}
+                    {fromPax ? `${tPerPersonGroup} ${fromPax}` : tPerPerson}
                     {smallest && <> · <Price mxn={smallest[1]} /> {tTotalFor} {smallest[0]} {tPeople}</>}
                   </div>
                 </>
