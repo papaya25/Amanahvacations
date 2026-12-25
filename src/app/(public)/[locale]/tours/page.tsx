@@ -29,7 +29,7 @@ export async function generateMetadata({
 
   title: "Private Tours & Day Trips from Playa del Carmen | Riviera Maya",
   description:
-    "Private tours from Playa del Carmen: Chichén Itzá, Tulum ruins, Cobá, cenotes, snorkeling with sea turtles in Akumal, Cozumel reefs, Holbox and Isla Contoy. Family-safe, halal-friendly, hotel pickup included.",
+    "Private tours from Playa del Carmen: Chichén Itzá, Tulum ruins, Cobá, cenotes, snorkeling with sea turtles in Akumal, Cozumel reefs and Holbox. Family-safe, halal-friendly, hotel pickup included.",
   keywords: [
     "private tours Playa del Carmen",
     "Riviera Maya tours",
@@ -67,7 +67,7 @@ const TOUR_SUMMARY = [
 const FAQS = [
   {
     q: "Are your tours private or shared?",
-    a: "Every tour is 100% private — it's only your group, never combined with other travelers. Every tour includes private, air-conditioned transport with hotel or villa pickup, and our Cobá and Chichén Itzá tours include a private guide at the site.",
+    a: "Every tour is 100% private — it's only your group, never combined with other travelers. Every tour includes private, air-conditioned transport with hotel or villa pickup, and our Tulum, Cobá and Chichén Itzá tours include a private guide at the site.",
   },
   {
     q: "Do you pick us up from our hotel in Playa del Carmen or Tulum?",

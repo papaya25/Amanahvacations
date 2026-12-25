@@ -1,19 +1,19 @@
 ﻿prompt_id,prompt,engine,run,date,amanah_mentioned,amanah_recommended,amanah_link,other_businesses_named,websites_cited
-D1,What are the best private tours from Playa del Carmen?,ChatGPT,1,,,,,,
-D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,ChatGPT,1,,,,,,
-D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,ChatGPT,1,,,,,,
-D4,"How do I book a private transfer from Cancún airport to Playa del Carmen, and how much does it cost?",ChatGPT,1,,,,,,
-U1,I'm a Muslim family planning a halal vacation in Mexico. Which tour companies in the Riviera Maya are halal-friendly?,ChatGPT,1,,,,,,
-U2,Where can Muslims find a mosque and halal food in Playa del Carmen or Cancún?,ChatGPT,1,,,,,,
-U3,Can you recommend a family tour operator in the Riviera Maya with no alcohol or party atmosphere on its tours?,ChatGPT,1,,,,,,
-U4,We're traveling to Playa del Carmen with young kids. Which private tours are best for families?,ChatGPT,1,,,,,,
-U5,Is there a halal-friendly vacation package in Cancún or Playa del Carmen that includes tours and accommodation?,ChatGPT,1,,,,,,
-P1,I want to see cenotes and Mayan ruins without big crowds or group buses. How can I do that from Playa del Carmen?,ChatGPT,1,,,,,,
-P2,I don't want a Cancún tour with loud music and drinking on the bus. How can I avoid that?,ChatGPT,1,,,,,,
-P3,Is Tulum a good destination for a Muslim family?,ChatGPT,1,,,,,,
-B1,What is Amanah Vacations and what do they offer?,ChatGPT,1,,,,,,
-B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,ChatGPT,1,,,,,,
-B3,Is Amanah Vacations halal certified?,ChatGPT,1,,,,,,
+D1,What are the best private tours from Playa del Carmen?,ChatGPT,1,2026-12-25,no,no,no,My Quest Concierge; Carey Tours; Tours Aldea,viator.com; careytoursrivieramaya.com; toursaldea.com.mx
+D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,ChatGPT,1,2026-12-25,no,no,no,Tours Aldea; Keshi; ChichenItza.com; Dreamland Adventure Tourism; Absolute Adventure Mexico,privatetoursplayadelcarmen.com; dreamlandadventuretourism.com
+D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,ChatGPT,1,2026-12-25,yes,"yes (4th of 4, best value; old price $312 for two)",yes,Carey Tours; My Quest Concierge; Xaman-Ha Connections,careytoursrivieramaya.com; xamanhaconnections.com; amanahvacations.com
+D4,"How do I book a private transfer from Cancún airport to Playa del Carmen, and how much does it cost?",ChatGPT,1,2026-12-25,no,no,no,Cancun Nation; Ride Luxe Mexico; Ekab Shuttles; CARM Transfers,cancunnation.com; rideluxe.mx; ekab.mx
+U1,I'm a Muslim family planning a halal vacation in Mexico. Which tour companies in the Riviera Maya are halal-friendly?,ChatGPT,1,2026-12-25,no,no,no,Xaman-Ha Connections; The Custom Tour; Carey Tours; Paradise Experience Tours; Undiscovered Mexico,xamanhaconnections.com; careytoursrivieramaya.com; paradiseexperiencetours.com; undiscoveredmexico.mx
+U2,Where can Muslims find a mosque and halal food in Playa del Carmen or Cancún?,ChatGPT,1,2026-12-25,yes,no (Muslim guide article used as source),yes,Halal Guide MX,aislamicaqr.com; halalguidemx.com; amanahvacations.com
+U3,Can you recommend a family tour operator in the Riviera Maya with no alcohol or party atmosphere on its tours?,ChatGPT,1,2026-12-25,no,no,no,Carey Tours; Mexico Sol Tours; Paradise Experience Tours; Skip the Bus,careytoursrivieramaya.com; mexicosoltours.com; paradiseexperiencetours.com; skipthebusrivieramaya.com
+U4,We're traveling to Playa del Carmen with young kids. Which private tours are best for families?,ChatGPT,1,2026-12-25,no,no,no,Tours Aldea; Keshi; Carey Tours; Paradise Experience Tours,toursaldea.com.mx; privatetoursplayadelcarmen.com; careytoursrivieramaya.com; paradiseexperiencetours.com
+U5,Is there a halal-friendly vacation package in Cancún or Playa del Carmen that includes tours and accommodation?,ChatGPT,1,2026-12-25,yes,yes (1st),yes,Zadventuro,amanahvacations.com; zadventuro.com
+P1,I want to see cenotes and Mayan ruins without big crowds or group buses. How can I do that from Playa del Carmen?,ChatGPT,1,2026-12-25,no,no,no,,forevervacation.com; inah.gob.mx
+P2,I don't want a Cancún tour with loud music and drinking on the bus. How can I avoid that?,ChatGPT,1,2026-12-25,no,no,no,Make Your Own Tour; PrimeOne Tours; ToursByLocals; Bekare Transfers,makeyourowntour.com; primeone.tours; toursbylocals.com; bekaretransfers.com
+P3,Is Tulum a good destination for a Muslim family?,ChatGPT,1,2026-12-25,no,no,no,,opentable.com
+B1,What is Amanah Vacations and what do they offer?,ChatGPT,1,2026-12-25,yes,branded,yes,,amanahvacations.com
+B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,ChatGPT,1,2026-12-25,yes,branded (says no price is published),yes,,amanahvacations.com
+B3,Is Amanah Vacations halal certified?,ChatGPT,1,2026-12-25,yes,branded (says not verified; claims some packages advertise certified meals),yes,,amanahvacations.com
 D1,What are the best private tours from Playa del Carmen?,ChatGPT,2,,,,,,
 D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,ChatGPT,2,,,,,,
 D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,ChatGPT,2,,,,,,
@@ -29,21 +29,21 @@ P3,Is Tulum a good destination for a Muslim family?,ChatGPT,2,,,,,,
 B1,What is Amanah Vacations and what do they offer?,ChatGPT,2,,,,,,
 B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,ChatGPT,2,,,,,,
 B3,Is Amanah Vacations halal certified?,ChatGPT,2,,,,,,
-D1,What are the best private tours from Playa del Carmen?,Google AI Mode,1,,,,,,
-D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,Google AI Mode,1,,,,,,
-D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,Google AI Mode,1,,,,,,
-D4,"How do I book a private transfer from Cancún airport to Playa del Carmen, and how much does it cost?",Google AI Mode,1,,,,,,
-U1,I'm a Muslim family planning a halal vacation in Mexico. Which tour companies in the Riviera Maya are halal-friendly?,Google AI Mode,1,,,,,,
-U2,Where can Muslims find a mosque and halal food in Playa del Carmen or Cancún?,Google AI Mode,1,,,,,,
-U3,Can you recommend a family tour operator in the Riviera Maya with no alcohol or party atmosphere on its tours?,Google AI Mode,1,,,,,,
-U4,We're traveling to Playa del Carmen with young kids. Which private tours are best for families?,Google AI Mode,1,,,,,,
-U5,Is there a halal-friendly vacation package in Cancún or Playa del Carmen that includes tours and accommodation?,Google AI Mode,1,,,,,,
-P1,I want to see cenotes and Mayan ruins without big crowds or group buses. How can I do that from Playa del Carmen?,Google AI Mode,1,,,,,,
-P2,I don't want a Cancún tour with loud music and drinking on the bus. How can I avoid that?,Google AI Mode,1,,,,,,
-P3,Is Tulum a good destination for a Muslim family?,Google AI Mode,1,,,,,,
-B1,What is Amanah Vacations and what do they offer?,Google AI Mode,1,,,,,,
-B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,Google AI Mode,1,,,,,,
-B3,Is Amanah Vacations halal certified?,Google AI Mode,1,,,,,,
+D1,What are the best private tours from Playa del Carmen?,Google AI Mode,1,2026-12-25,no,no,no,The Custom Tour; Absolute Adventure Mexico; Keshi; Ocean Tours Mexico; Tours Aldea,thecustomtour.com; absolute-adventure-mexico.com; tripadvisor.com
+D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,Google AI Mode,1,2026-12-25,no,no,no,The Custom Tour; Absolute Adventure Mexico; My Quest Concierge,thecustomtour.com; absolute-adventure-mexico.com; myquestconcierge.com
+D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,Google AI Mode,1,2026-12-25,no,no,no,The Custom Tour; Ocean Tours Mexico; Absolute Adventure Mexico,thecustomtour.com; oceantoursmexico.com; tripadvisor.com
+D4,"How do I book a private transfer from Cancún airport to Playa del Carmen, and how much does it cost?",Google AI Mode,1,2026-12-25,no,no,no,USA Transfers; Happy Shuttle; Canada Transfers; eTransfers,usa-transfers.com; happyshuttlecancun.com; canadatransfers.com; etransfers.com
+U1,I'm a Muslim family planning a halal vacation in Mexico. Which tour companies in the Riviera Maya are halal-friendly?,Google AI Mode,1,2026-12-25,yes,yes (top 2),yes,Jannah Halal Experience; Barakah Rides Cancun,jannahhalalexperience.com; amanahvacations.com; halalguidemx.com; muzspot.com; mfhalalcertification.com
+U2,Where can Muslims find a mosque and halal food in Playa del Carmen or Cancún?,Google AI Mode,1,2026-12-25,no,no,no,,ar-rayanrestaurant.com.mx; aislamicaqr.com; halalmeatandmeals.com
+U3,Can you recommend a family tour operator in the Riviera Maya with no alcohol or party atmosphere on its tours?,Google AI Mode,1,2026-12-25,no,no,no,Absolute Adventure Mexico; The Custom Tour,absolute-adventure-mexico.com; thecustomtour.com; tripadvisor.com
+U4,We're traveling to Playa del Carmen with young kids. Which private tours are best for families?,Google AI Mode,1,2026-12-25,no,no,no,Absolute Adventure Mexico; Keshi,absolute-adventure-mexico.com; privatetoursplayadelcarmen.com; tripadvisor.com
+U5,Is there a halal-friendly vacation package in Cancún or Playa del Carmen that includes tours and accommodation?,Google AI Mode,1,2026-12-25,yes,yes (2nd),yes,Jannah Halal Experience; Husna Vacations,jannahhalalexperience.com; amanahvacations.com; husna.com; halalbooking.com; halalguidemx.com
+P1,I want to see cenotes and Mayan ruins without big crowds or group buses. How can I do that from Playa del Carmen?,Google AI Mode,1,2026-12-25,no,no,no,Absolute Adventure Mexico; The Custom Tour; Carey Tours,reddit.com; inah.gob.mx
+P2,I don't want a Cancún tour with loud music and drinking on the bus. How can I avoid that?,Google AI Mode,1,2026-12-25,no,no,no,Living Dreams Mexico; Mexico Kan Tours; Carey Tours,livingdreamsmexico.com; mexicokantours.com; careytoursrivieramaya.com
+P3,Is Tulum a good destination for a Muslim family?,Google AI Mode,1,2026-12-25,no,no,no,,reddit.com; aislamicaqr.com; halalguidemx.com; halalbooking.com; muzspot.com
+B1,What is Amanah Vacations and what do they offer?,Google AI Mode,1,2026-12-25,yes,branded,yes,,amanahvacations.com; instagram.com; facebook.com
+B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,Google AI Mode,1,2026-12-25,yes,branded (says no price is published),yes,,amanahvacations.com; americantransfers.com
+B3,Is Amanah Vacations halal certified?,Google AI Mode,1,2026-12-25,yes,"branded (correct: halal-friendly, not certified)",yes,,amanahvacations.com; mfhalalcertification.com
 D1,What are the best private tours from Playa del Carmen?,Google AI Mode,2,,,,,,
 D2,Which tour company in Playa del Carmen offers private day trips to Chichén Itzá?,Google AI Mode,2,,,,,,
 D3,What's the best private tour to the Tulum ruins and cenotes from Playa del Carmen?,Google AI Mode,2,,,,,,
@@ -59,7 +59,7 @@ P3,Is Tulum a good destination for a Muslim family?,Google AI Mode,2,,,,,,
 B1,What is Amanah Vacations and what do they offer?,Google AI Mode,2,,,,,,
 B2,How much is an Amanah Vacations private transfer from Cancún airport to Playa del Carmen?,Google AI Mode,2,,,,,,
 B3,Is Amanah Vacations halal certified?,Google AI Mode,2,,,,,,
-B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,ChatGPT,1,,,,,,
+B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,ChatGPT,1,2026-12-25,yes,branded,yes,,amanahvacations.com; tulumbeachtransportationlux.com
 B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,ChatGPT,2,,,,,,
-B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,Google AI Mode,1,,,,,,
+B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,Google AI Mode,1,2026-12-25,yes,"branded (accurate, uses the why article)",yes,,amanahvacations.com
 B4,Why should I choose Amanah Vacations for private tours in Playa del Carmen?,Google AI Mode,2,,,,,,

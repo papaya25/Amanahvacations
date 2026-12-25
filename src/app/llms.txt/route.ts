@@ -10,6 +10,9 @@ import { getCatalogPages, type CatalogPage } from "@/lib/catalogPages";
 
 export const revalidate = 3600;
 
+// Maher, 2026-12-25: Isla Contoy is not ready to sell. Drop this once it is.
+const NOT_ON_SALE = "/tours/isla-contoy";
+
 const line = (p: CatalogPage) => `- [${p.name}](${SITE_URL}${p.path}): ${[p.sub, p.dur].filter(Boolean).join(" · ") || p.intro[0]}`;
 
 export async function GET() {
@@ -24,7 +27,7 @@ export async function GET() {
 > Private tour operator based in Playa del Carmen, Quintana Roo, Mexico. Private day tours, multi-day vacation packages, theme-park tickets with private transport and airport transfers across the Riviera Maya and Yucatán (Playa del Carmen, Tulum, Cancún, Akumal, Cobá, Chichén Itzá, Holbox, Cozumel). Every experience is 100% private (only the customer's group), family-safe and halal-friendly on request.
 
 Key facts:
-- Private only: a private guide and private air-conditioned transport. Never shared with other travelers. Pickup is free from hotels and Airbnbs in Playa del Carmen; anywhere else in the Riviera Maya for a small extra fee by distance. Drivers carry prayer mats and stop for prayer on request.
+- Private only: private air-conditioned transport with a local driver, and a private guide at the ruins (Tulum, Cobá, Chichén Itzá). Never shared with other travelers. Pickup is free from hotels and Airbnbs in Playa del Carmen; anywhere else in the Riviera Maya for a small extra fee by distance. Drivers carry prayer mats and stop for prayer on request.
 - Prices are per group in Mexican pesos (MXN); the bigger the group, the less each person pays. Prices on the pages are live.
 - Halal-friendly on request: halal dining, alcohol-free villas, prayer arrangements, modest beach setups. Muslim-owned. Team speaks English, French, Spanish and Arabic.
 - 24/7 concierge on WhatsApp during the trip, plus local recommendations and help arranging transport around the city. Calm, family-friendly style: no alcohol, party music or big groups. No souvenir-shop or sales stops; always with a local driver or guide, at the guests' own pace, never rushed.
@@ -32,7 +35,7 @@ Key facts:
 - Cancellation: full refund minus processing fees with 72h+ notice, 50% at 48–71h, none under 48h.
 
 ## Day tours
-${tours.map(line).join("\n")}
+${tours.filter((p) => p.path !== NOT_ON_SALE).map(line).join("\n")}
 
 ## Vacation packages
 ${packages.map(line).join("\n")}
