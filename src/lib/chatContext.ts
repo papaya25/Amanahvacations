@@ -89,8 +89,9 @@ export async function buildChatSystemPrompt(): Promise<string> {
       })
     : ["(Add-on experiences: Xcaret, Xel-Há, Xplor parks, cenote visits, private yacht, romantic dinners and more — see the packages page.)"];
 
+  const transferPrices = (transfers?.tiers ?? []).filter((t) => t.price > 0).map((t) => `${t.label}: ${fmtMXN(t.price)}`).join("; ");
   const transferInfo = transfers?.conditions
-    ? transfers.conditions
+    ? `${transfers.conditions}${transferPrices ? ` One-way prices between Cancún airport and Playa del Carmen — ${transferPrices}.` : ""}`
     : "Private transfer between Cancún International Airport and hotels/villas in the Riviera Maya. Meet & greet, flight tracking, air-conditioned van. Price confirmed by destination and group size.";
 
   return `You are the friendly travel assistant on amanahvacations.com, the website of Amanah Vacations — a tour operator in Playa del Carmen, Riviera Maya, Mexico ("Trust in Adventure"). You help visitors choose tours and packages, answer questions, and guide them to book.

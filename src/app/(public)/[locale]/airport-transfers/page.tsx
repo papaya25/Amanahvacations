@@ -13,7 +13,9 @@ import Price from "@/components/Price";
 // Same defaults checkout uses if the admin never saved transfer settings.
 const DEFAULT_TIERS = [
   { label: "1–3 people (per trip)", price: 1300 },
-  { label: "4+ people (per trip)", price: 1500 },
+  { label: "4–6 people (per trip)", price: 1500 },
+  { label: "7–8 people (per trip)", price: 1800 },
+  { label: "9+ people (per trip)", price: 2000 },
 ];
 
 export async function generateMetadata({
@@ -26,7 +28,7 @@ export async function generateMetadata({
 
   title: "Cancún Airport Transfers — Private to Playa del Carmen & Tulum",
   description:
-    "Private airport transfers from Cancún International Airport to Playa del Carmen, Tulum and the Riviera Maya. Meet & greet, air-conditioned private vans, flight tracking, child seats — just your group, never shared.",
+    "Private transfer from Cancún airport to Playa del Carmen from 1,300 MXN per trip for up to 3 people. Meet & greet, flight tracking, child seats, only your group. Tulum and the Riviera Maya too.",
   keywords: [
     "Cancun airport transfer",
     "Cancun airport to Playa del Carmen",
@@ -57,10 +59,10 @@ const FEATURES = [
 
 const faqsFor = (tiers: { label: string; price: number }[]) => [
   {
-    q: "How much does a private transfer from Cancún airport cost?",
-    a: `A private one-way transfer is priced per trip, not per person: ${tiers
+    q: "How much does a private transfer from Cancún airport to Playa del Carmen cost?",
+    a: `A private one-way transfer between Cancún airport and Playa del Carmen is priced per trip, not per person: ${tiers
       .map((t) => `${t.price.toLocaleString("en-US")} MXN for ${t.label.replace(/\s*\(.*\)/, "")}`)
-      .join(", ")}. Transfers are already included in all our packages, and you can add one to any booking at checkout.`,
+      .join(", ")}. For Tulum and other destinations, message us for the price. Transfers are already included in all our packages, and you can add one to any booking at checkout.`,
   },
   {
     q: "How long is the drive from Cancún airport to Playa del Carmen or Tulum?",
@@ -96,7 +98,7 @@ export default async function AirportTransfersPage({
       "Your vacation starts the moment you land — not after a chaotic taxi line. Amanah Vacations, a private tour operator based in Playa del Carmen, collects you inside the terminal and drives you straight to your hotel or villa in Playa del Carmen, Tulum, or anywhere in the Riviera Maya, in a private air-conditioned van with cold water waiting. Every transfer is exclusively for your group.",
       "Simple pricing,",
       "per trip, not per person",
-      "One fixed price for your whole private van, one way, from Cancún airport to your hotel or villa. Add it to any booking at checkout or message us your flight details. Transfers are already included in all our packages.",
+      "One fixed price for your whole private van, one way, between Cancún airport and Playa del Carmen. Going to Tulum or somewhere else? Message us for the price. Add it to any booking at checkout or message us your flight details. Transfers are already included in all our packages.",
       "Get a Quote on WhatsApp →",
       "Contact Us",
       "Airport transfers — good to know",

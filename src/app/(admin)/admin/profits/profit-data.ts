@@ -185,10 +185,10 @@ export async function getServiceMargins(): Promise<MarginRow[]> {
     });
   }
 
-  // Cost is per seated group size; the selling price has two tiers (1–3, 4+).
+  // Cost is per seated group size; the selling price has four tiers (1–3, 4–6, 7–8, 9+).
   const tiers = transfers?.tiers ?? [];
   ([[1, "1 person"], [2, "2 people"], [3, "3 people"], [4, "4–6 people"], [7, "7–8 people"], [9, "9+ people"]] as const).forEach(([pax, label]) => {
-    const sell = tiers[pax <= 3 ? 0 : 1]?.price;
+    const sell = (tiers[pax <= 3 ? 0 : pax <= 6 ? 1 : pax <= 8 ? 2 : 3] ?? tiers[tiers.length - 1])?.price;
     rows.push({
       category: "Transfer",
       name: `Airport Transfer — ${label}`,
