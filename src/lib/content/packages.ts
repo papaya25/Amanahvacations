@@ -116,6 +116,11 @@ export async function getPackageLineTotal(
     const rec = RECOMMENDED[pkgId as keyof typeof RECOMMENDED];
 
     for (const id of addonIds) {
+      if (id === "akumalboat") {
+        const { akumalBoatPackageTotal } = await import("@/app/(public)/[locale]/tours/data");
+        total += akumalBoatPackageTotal(pkgId, n);
+        continue;
+      }
       // Recommended add-on: flat per-person catalogue price × the package
       // multiplier (mirrors the configurator, incl. honeymoon's fixed ×2).
       if (rec && id === rec.id) {

@@ -226,6 +226,7 @@ export const EN_DICT = {
   tourc_private_note: "Just your group — never combined with other people",
   tourc_akumal_boat: "Add The Ultimate Akumal Experience",
   tourc_akumal_boat_sub: "A small boat along the coast to see Akumal from the sea, then a spring-fed lagoon to swim and snorkel. For groups of 4 or more.",
+  pkgc_boat_label: "In Akumal · groups of 4+",
   tourc_cozumel_note: "Private boat — we recommend a group of 4 or more to share the cost.",
   tourc_request_suffix: "Request",
   tourc_modal_tour: "Tour",

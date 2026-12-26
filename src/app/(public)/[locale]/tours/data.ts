@@ -46,6 +46,9 @@ export const MIN_TOUR_PEOPLE = 2;
 export const AKUMAL_BOAT = { name: "The Ultimate Akumal Experience", tours: ["akumalcenotes", "akumaltulum"], minPeople: 4, perPerson: 800 };
 export const akumalBoatTotal = (key: string | null | undefined, people: number) =>
   key && AKUMAL_BOAT.tours.includes(key) && people >= AKUMAL_BOAT.minPeople ? AKUMAL_BOAT.perPerson * people : 0;
+/** Same extra inside a package (they all include an Akumal day), except the Honeymoon. Cart add-on id "akumalboat". */
+export const akumalBoatPackageTotal = (pkgId: string, people: number) =>
+  pkgId !== "honeymoon" && people >= AKUMAL_BOAT.minPeople ? AKUMAL_BOAT.perPerson * people : 0;
 
 export function tourPaxOptions(t: Pick<Tour, "groupPrices">): number[] {
   return t.groupPrices

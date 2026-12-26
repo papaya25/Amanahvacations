@@ -25,7 +25,7 @@ import {
   type PkgDetails,
   type PkgId,
 } from "./data";
-import { parseTierPrices, tourTotalFor } from "../tours/data";
+import { AKUMAL_BOAT, akumalBoatPackageTotal, parseTierPrices, tourTotalFor } from "../tours/data";
 import ActivityPicker, { activityChargeTotal } from "@/components/ActivityPicker";
 import TutcasaHomes, { type ChosenHome } from "./TutcasaHomes";
 
@@ -230,6 +230,7 @@ export default function PackagesClient({
     basic: [], family: [], water: [], explorer: [], honeymoon: [],
   });
   const [recommendedActive, setRecommendedActive] = useState<Record<string, boolean>>({});
+  const [boatActive, setBoatActive] = useState<Record<string, boolean>>({}); // The Ultimate Akumal Experience, per package
   const [detailsPkg, setDetailsPkg] = useState<PkgId | null>(null);
   const [openAddonPanels, setOpenAddonPanels] = useState<Record<string, boolean>>({});
   /* Grouped panel: which categories are expanded. Tours & parks start open
@@ -407,6 +408,7 @@ export default function PackagesClient({
     total += cartAddons.reduce((sum, name) => sum + addonTotalFor(actsByName[name], n), 0);
     const rec = RECOMMENDED[pkgId];
     if (rec && recommendedActive[pkgId]) total += rec.price * mult;
+    if (boatActive[pkgId]) total += akumalBoatPackageTotal(pkgId, n);
     return total;
   };
 
@@ -448,6 +450,12 @@ export default function PackagesClient({
       addonsTotal += rec.price * mult;
       cartAddonIdList.push(rec.id);
       cartAddons = [...cartAddons, rec.name];
+    }
+    const boatExtra = boatActive[pkgId] ? akumalBoatPackageTotal(pkgId, n) : 0;
+    if (boatExtra) {
+      addonsTotal += boatExtra;
+      cartAddonIdList.push("akumalboat");
+      cartAddons = [...cartAddons, AKUMAL_BOAT.name];
     }
     const total = packageTotalMXN(pkgId) + addonsTotal;
 
@@ -899,6 +907,30 @@ export default function PackagesClient({
                 <span className="rec-card-price">+{format(rec.price)}{dict.pkgc_per_person}</span>
                 <span className="rec-card-btn">
                   {recommendedActive[pkgId] ? `✓ ${dict.pkgc_added_btn}` : `+ ${dict.pkgc_add_btn}`}
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+        {akumalBoatPackageTotal(pkgId, adults + kids) > 0 && (
+          /* Only possible from 4 people, so it appears once the group is big enough. */
+          <div className="choice-box rec-box">
+            <div className="choice-label rec-box-label">⛵ {dict.pkgc_boat_label}</div>
+            <button
+              type="button"
+              className={`rec-card${boatActive[pkgId] ? " active" : ""}`}
+              onClick={() => setBoatActive((p) => ({ ...p, [pkgId]: !p[pkgId] }))}
+            >
+              <span className="rec-card-main">
+                <span className="rec-card-name">{AKUMAL_BOAT.name}</span>
+                <span className="info-icon" data-tip={dict.tourc_akumal_boat_sub} onClick={(e) => e.stopPropagation()}>
+                  i
+                </span>
+              </span>
+              <span className="rec-card-right">
+                <span className="rec-card-price">+{format(AKUMAL_BOAT.perPerson)}{dict.pkgc_per_person}</span>
+                <span className="rec-card-btn">
+                  {boatActive[pkgId] ? `✓ ${dict.pkgc_added_btn}` : `+ ${dict.pkgc_add_btn}`}
                 </span>
               </span>
             </button>
