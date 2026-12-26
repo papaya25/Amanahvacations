@@ -50,8 +50,9 @@ export default function InvoiceSheet({ kind, folio, d, zoom }: { kind: DocKind; 
 
       {d.greeting && <p className="greet">{d.greeting}</p>}
 
-      <section className="ticket">
-        <div className="photo"><img src="/images/logo-invoice.png" alt="" /></div>
+      {/* Booking confirmation: no logo panel, so the green part has room for the activities. */}
+      <section className={`ticket${invoice ? " no-photo" : ""}`}>
+        {!invoice && <div className="photo"><img src="/images/logo-invoice.png" alt="" /></div>}
         <div className="main">
           <div>
             {d.eyebrow && <div className="eyebrow">{d.eyebrow}</div>}

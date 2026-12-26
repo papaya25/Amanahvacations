@@ -16,6 +16,7 @@
 .avdoc .greet { margin: 7mm 0 6mm; font-family: var(--serif); font-style: italic; font-size: 15pt; color: var(--forest); }
 
 .avdoc .ticket { display: grid; grid-template-columns: 52mm minmax(0, 1fr) 30mm; min-height: 60mm; border-radius: 3px; overflow: hidden; position: relative; break-inside: avoid; }
+.avdoc .ticket.no-photo { grid-template-columns: minmax(0, 1fr) 30mm; }
 .avdoc .photo { background: var(--cream); display: flex; align-items: center; justify-content: center; }
 .avdoc .photo img { width: 40mm; }
 .avdoc .main { background: var(--deep); color: var(--cream); padding: 8mm 9mm; display: flex; flex-direction: column; justify-content: space-between; gap: 5mm; }
