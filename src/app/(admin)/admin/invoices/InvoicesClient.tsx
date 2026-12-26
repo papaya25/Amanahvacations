@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { folioLabel, longDate, type DocKind, type DocRow } from "@/lib/invoiceDoc";
-import { createDocument, deleteDocument, quoteToInvoice } from "./actions";
+import { createDocument, createFromOrder, deleteDocument, quoteToInvoice } from "./actions";
 
 const btn = "rounded-full bg-forest px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-ink disabled:opacity-50";
 const link = "text-[12.5px] font-semibold text-forest hover:underline disabled:opacity-50";
 const th = "border-b border-sand px-3 py-2.5 text-left text-[10.5px] font-semibold uppercase tracking-[1.2px] text-sage";
 const td = "border-b border-sand/60 px-3 py-2.5 text-[13px] text-ink";
 
-export default function InvoicesClient({ docs }: { docs: DocRow[] }) {
+export default function InvoicesClient({ docs, bookings }: { docs: DocRow[]; bookings: { id: string; label: string }[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,6 +47,17 @@ export default function InvoicesClient({ docs }: { docs: DocRow[] }) {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <button className={btn} disabled={busy} onClick={() => go(() => createDocument("invoice"))}>+ New invoice</button>
         <button className={btn} disabled={busy} onClick={() => go(() => createDocument("quote"))}>+ New quote</button>
+        {/* Fill an invoice from a booking (client, service, date, guests, amounts), then complete the rest. */}
+        <select
+          value=""
+          disabled={busy || !bookings.length}
+          onChange={(e) => e.target.value && go(() => createFromOrder(e.target.value))}
+          aria-label="Make an invoice from a booking"
+          className="max-w-[340px] rounded-full border-[1.5px] border-forest bg-white px-4 py-2 text-[13px] font-semibold text-forest outline-none"
+        >
+          <option value="">+ Invoice from a booking…</option>
+          {bookings.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        </select>
         {error && <span className="w-full text-[12.5px] font-medium text-terracotta">{error}</span>}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
