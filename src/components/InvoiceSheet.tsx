@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- printed sheet: plain <img> keeps the PDF crisp */
 import "./invoice-sheet.css";
-import { dayParts, folioLabel, longDate, type DocData, type DocKind, type Pair } from "@/lib/invoiceDoc";
+import { SHEET_WORDS, dayParts, folioLabel, longDate, type DocData, type DocKind, type Pair } from "@/lib/invoiceDoc";
 
 const filled = (rows: Pair[]) => rows.filter((r) => r.label.trim() || r.value.trim());
 const mxn = (n: number) => n.toLocaleString("en-US");
@@ -27,6 +27,7 @@ export default function InvoiceSheet({ kind, folio, d, zoom }: { kind: DocKind; 
   const notes = d.notes.map((n) => n.trim()).filter(Boolean);
   const hasPayment = d.totalMXN > 0 || filled(d.payment).length > 0 || (invoice && d.status);
   const paid = d.status === "Paid" || d.status === "Confirmed";
+  const w = SHEET_WORDS[d.lang ?? "en"];
 
   return (
     <div className="avdoc" style={zoom ? { zoom } : undefined}>
@@ -34,15 +35,15 @@ export default function InvoiceSheet({ kind, folio, d, zoom }: { kind: DocKind; 
         <img className="logo" src="/images/logo-invoice.png" alt="Amanah Vacations" />
         <div className="titles">
           <div className="eyebrow">Amanah Vacations</div>
-          <h1>{invoice ? "Booking Confirmation" : "Quote & Itinerary"}</h1>
+          <h1>{invoice ? w.confirmation : w.quote}</h1>
           <div className="ref">
             {invoice ? (
-              <>Folio <b>{folioText}</b> &nbsp;·&nbsp; Issued <b>{longDate(d.issued)}</b></>
+              <>Folio <b>{folioText}</b> &nbsp;·&nbsp; {w.issued} <b>{longDate(d.issued, d.lang)}</b></>
             ) : (
-              <>Prepared <b>{longDate(d.issued)}</b></>
+              <>{w.prepared} <b>{longDate(d.issued, d.lang)}</b></>
             )}
             <br />
-            Playa del Carmen, Quintana Roo, Mexico
+            Playa del Carmen, Quintana Roo, {w.country}
           </div>
         </div>
       </header>
@@ -81,9 +82,9 @@ export default function InvoiceSheet({ kind, folio, d, zoom }: { kind: DocKind; 
 
       {d.schedule.length > 0 && (
         <div className="sched">
-          <h2>Your schedule</h2>
+          <h2>{w.schedule}</h2>
           {d.schedule.map((s, i) => {
-            const p = dayParts(s.date);
+            const p = dayParts(s.date, d.lang);
             return (
               <div className="day" key={i}>
                 <div className="when"><small>{p.wd}</small><b>{p.day}</b><small>{p.mon}</small></div>
@@ -97,27 +98,27 @@ export default function InvoiceSheet({ kind, folio, d, zoom }: { kind: DocKind; 
 
       <div className="grid">
         {filled(d.guests).length > 0 && (
-          <div><h2>Guests</h2><Rows rows={d.guests} /></div>
+          <div><h2>{w.guests}</h2><Rows rows={d.guests} /></div>
         )}
         {filled(d.pickup).length > 0 && (
-          <div><h2>{d.pickupTitle || "Pick-up"}</h2><Rows rows={d.pickup} /></div>
+          <div><h2>{d.pickupTitle || w.pickup}</h2><Rows rows={d.pickup} /></div>
         )}
         {hasPayment && (
           <div>
-            <h2>{invoice ? "Payment" : "Price"}</h2>
+            <h2>{invoice ? w.payment : w.price}</h2>
             <div className="total">
-              <span>Total</span>
-              <span className="amount">{d.totalMXN > 0 ? <>{mxn(d.totalMXN)}<small>MXN</small></> : "FREE"}</span>
+              <span>{w.total}</span>
+              <span className="amount">{d.totalMXN > 0 ? <>{mxn(d.totalMXN)}<small>MXN</small></> : w.free}</span>
             </div>
-            {d.totalUSD > 0 && <div className="row"><span>Total in USD</span><span>{mxn(d.totalUSD)} USD</span></div>}
+            {d.totalUSD > 0 && <div className="row"><span>{w.totalUSD}</span><span>{mxn(d.totalUSD)} USD</span></div>}
             <Rows rows={d.payment} />
             {d.status && (
-              <div className="row"><span>Status</span><span><b className={`pill${paid ? " ok" : ""}`}>{d.status}</b></span></div>
+              <div className="row"><span>{w.status}</span><span><b className={`pill${paid ? " ok" : ""}`}>{w.statuses[d.status] ?? d.status}</b></span></div>
             )}
           </div>
         )}
         {reservation.length > 0 && (
-          <div><h2>Your reservation</h2><Rows rows={reservation} /></div>
+          <div><h2>{w.reservation}</h2><Rows rows={reservation} /></div>
         )}
       </div>
 

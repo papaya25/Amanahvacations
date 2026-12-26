@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import InvoiceSheet from "@/components/InvoiceSheet";
-import { STATUSES, folioLabel, type Day, type DocData, type DocRow, type Pair } from "@/lib/invoiceDoc";
-import { quoteToInvoice, saveDocument } from "../actions";
+import { STATUSES, folioLabel, type Day, type DocData, type DocLang, type DocRow, type Pair } from "@/lib/invoiceDoc";
+import { quoteToInvoice, saveDocument, translateDocument } from "../actions";
 
 const inputCls = "w-full rounded-xl border-[1.5px] border-sand bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-forest";
 const labelCls = "mb-1 block text-[10.5px] font-semibold uppercase tracking-[1.2px] text-forest";
@@ -92,6 +92,16 @@ export default function DocEditor({ doc }: { doc: DocRow }) {
     if (res.ok && res.id) router.push(`/admin/invoices/${res.id}`);
     else setMsg(res.error ?? "Couldn't convert.");
   };
+  const switchLang = async (lang: DocLang) => {
+    setBusy(true);
+    setMsg("Translating…");
+    const res = await translateDocument(d, lang);
+    setBusy(false);
+    // Even if the AI fails, the PDF's own words switch; typed texts can be changed by hand.
+    setD((p) => (res.ok ? res.data : { ...p, lang }));
+    setDirty(true);
+    setMsg(res.ok ? "" : res.error);
+  };
   const setDay = (i: number, k: keyof Day, v: string) => set("schedule", d.schedule.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
 
   return (
@@ -100,7 +110,17 @@ export default function DocEditor({ doc }: { doc: DocRow }) {
         <Link href="/admin/invoices" className="text-[13px] font-semibold text-sage hover:text-forest">← All invoices &amp; quotes</Link>
         <h1 className="ml-2 font-serif text-[22px] font-semibold text-ink">{name}{d.client ? ` · ${d.client}` : ""}</h1>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className={`text-[12px] ${dirty ? "text-terracotta" : "text-sage"}`}>{dirty ? "Unsaved changes" : msg}</span>
+          <select
+            aria-label="Language of the document"
+            className="rounded-full border border-sand bg-white px-3 py-2 text-[13px] font-semibold text-ink outline-none focus:border-forest"
+            value={d.lang ?? "en"}
+            disabled={busy}
+            onChange={(e) => switchLang(e.target.value as DocLang)}
+          >
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+          <span className={`text-[12px] ${dirty && !msg ? "text-terracotta" : "text-sage"}`}>{msg || (dirty ? "Unsaved changes" : "")}</span>
           <button className={btn} disabled={busy || !dirty} onClick={save}>{busy ? "Saving…" : "Save"}</button>
           <button className={btnGhost} disabled={busy} onClick={pdf}>Download PDF</button>
           {!invoice && <button className={btnGhost} disabled={busy} onClick={toInvoice}>Turn into invoice</button>}

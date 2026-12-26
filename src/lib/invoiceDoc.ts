@@ -27,7 +27,22 @@ export type DocData = {
   reservation: Pair[];
   schedule: Day[];
   notes: string[];
+  lang?: DocLang; // missing = English (older documents)
 };
+
+export type DocLang = "en" | "es";
+/** The PDF's fixed words. Everything else is typed in the editor (and translated by Claude on a language switch). */
+export const SHEET_WORDS = {
+  en: { confirmation: "Booking Confirmation", quote: "Quote & Itinerary", issued: "Issued", prepared: "Prepared", country: "Mexico",
+    schedule: "Your schedule", guests: "Guests", pickup: "Pick-up", payment: "Payment", price: "Price", total: "Total",
+    totalUSD: "Total in USD", status: "Status", free: "FREE", reservation: "Your reservation",
+    statuses: { Paid: "Paid", Pending: "Pending", Confirmed: "Confirmed" } as Record<string, string> },
+  es: { confirmation: "Confirmación de Reserva", quote: "Cotización e Itinerario", issued: "Emitida", prepared: "Preparada", country: "México",
+    schedule: "Tu itinerario", guests: "Viajeros", pickup: "Punto de encuentro", payment: "Pago", price: "Precio", total: "Total",
+    totalUSD: "Total en USD", status: "Estado", free: "GRATIS", reservation: "Tu reserva",
+    statuses: { Paid: "Pagado", Pending: "Pendiente", Confirmed: "Confirmado" } as Record<string, string> },
+};
+const dateLocale = (lang?: DocLang) => (lang === "es" ? "es-MX" : "en-US");
 
 export type DocRow = { id: string; kind: DocKind; folio: number | null; order_id: string | null; data: DocData; updated_at: string };
 
@@ -52,13 +67,14 @@ const valid = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(+asD
 export const shortDate = (d: string) =>
   valid(d) ? asDate(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : d;
 /** "November 18, 2026" */
-export const longDate = (d: string) => (valid(d) ? asDate(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : d);
-export const dayParts = (d: string) =>
+export const longDate = (d: string, lang?: DocLang) =>
+  valid(d) ? asDate(d).toLocaleDateString(dateLocale(lang), { month: "long", day: "numeric", year: "numeric" }) : d;
+export const dayParts = (d: string, lang?: DocLang) =>
   valid(d)
     ? {
-        wd: asDate(d).toLocaleDateString("en-US", { weekday: "short" }),
+        wd: asDate(d).toLocaleDateString(dateLocale(lang), { weekday: "short" }),
         day: String(asDate(d).getDate()),
-        mon: asDate(d).toLocaleDateString("en-US", { month: "short" }),
+        mon: asDate(d).toLocaleDateString(dateLocale(lang), { month: "short" }),
       }
     : { wd: "", day: d, mon: "" };
 

@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/adminAuth.server";
 import { getPublicContent } from "@/lib/content/site";
 import type { CartItem } from "@/lib/cart";
 import {
   FIRST_FOLIO, RESERVATION_DEFAULT, STANDARD_NOTES, blankDoc, shortDate, todayMx,
-  type DocData, type DocKind, type DocRow, type Pair,
+  type DocData, type DocKind, type DocLang, type DocRow, type Pair,
 } from "@/lib/invoiceDoc";
 
 type Res = { ok: boolean; error?: string; id?: string };
@@ -153,4 +154,68 @@ export async function deleteDocument(id: string): Promise<Res> {
   const { error } = await createAdminClient().from("documents").delete().eq("id", id);
   revalidatePath("/admin/invoices");
   return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/* Language switch: Claude translates every typed text of the document
+   (names, places, flights, phones, amounts stay as they are). */
+const PAIRS = { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] } };
+const TEXT_KEYS = ["greeting", "eyebrow", "service", "sub", "stubLabel", "stubText", "pickupTitle"] as const;
+const PAIR_KEYS = ["route", "facts", "guests", "pickup", "payment", "reservation"] as const;
+const TRANSLATE_TOOL: Anthropic.Tool = {
+  name: "translated_document",
+  description: "The same document with every text translated.",
+  input_schema: {
+    type: "object",
+    properties: {
+      ...Object.fromEntries(TEXT_KEYS.map((k) => [k, { type: "string" }])),
+      ...Object.fromEntries(PAIR_KEYS.map((k) => [k, PAIRS])),
+      schedule: { type: "array", items: { type: "object", properties: { title: { type: "string" }, desc: { type: "string" }, durLabel: { type: "string" }, dur: { type: "string" } }, required: ["title", "desc", "durLabel", "dur"] } },
+      notes: { type: "array", items: { type: "string" } },
+    },
+    required: [...TEXT_KEYS, ...PAIR_KEYS, "schedule", "notes"],
+  },
+};
+
+export async function translateDocument(data: DocData, lang: DocLang): Promise<{ ok: true; data: DocData } | { ok: false; error: string }> {
+  if (!(await isAdminRequest())) return { ok: false, error: "Not signed in." };
+  if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: "The AI isn't connected here." };
+  const src = {
+    ...Object.fromEntries(TEXT_KEYS.map((k) => [k, data[k]])),
+    ...Object.fromEntries(PAIR_KEYS.map((k) => [k, data[k]])),
+    schedule: data.schedule.map(({ title, desc, durLabel, dur }) => ({ title, desc, durLabel, dur })),
+    notes: data.notes,
+  };
+  try {
+    const res = await new Anthropic().messages.create({
+      model: "claude-opus-4-8",
+      max_tokens: 8000,
+      tools: [TRANSLATE_TOOL],
+      tool_choice: { type: "tool", name: TRANSLATE_TOOL.name },
+      messages: [{
+        role: "user",
+        content:
+          `Translate this Amanah Vacations booking document (private tours in the Riviera Maya, Mexico) into ${lang === "es" ? "Mexican Spanish (use \"tú\", warm and professional)" : "English"}. ` +
+          "Translate every label and value, dates included (e.g. \"Thu, Nov 19, 2026\" ↔ \"jue, 19 nov 2026\"). Keep unchanged: people's names, hotel and place names, " +
+          "flight numbers, phone numbers, emails, amounts, currency codes (MXN, USD) and \"AV\" folio numbers. Keep well-known tour names recognisable. " +
+          "Keep exactly the same number of items, in the same order. Text already in the target language stays as it is.\n\n" +
+          JSON.stringify(src),
+      }],
+    });
+    const use = res.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (!use) return { ok: false, error: "The AI couldn't translate it." };
+    const t = use.input as typeof src & { schedule: Pick<DocData["schedule"][number], "title" | "desc" | "durLabel" | "dur">[] };
+    return {
+      ok: true,
+      data: {
+        ...data,
+        ...t,
+        // Dates of the days are kept; only their texts change.
+        schedule: data.schedule.map((s, i) => ({ ...s, ...(t.schedule?.[i] ?? {}) })),
+        lang,
+      },
+    };
+  } catch (e) {
+    console.error("translateDocument:", e instanceof Error ? e.message : e);
+    return { ok: false, error: "The AI couldn't translate it. Try again." };
+  }
 }
