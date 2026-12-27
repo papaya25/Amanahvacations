@@ -289,6 +289,16 @@ function OrderForm({
 
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {limited && (
+        <div className="sm:col-span-2 lg:col-span-4 grid gap-x-6 gap-y-1 rounded-xl border border-sand bg-white p-3 text-[13px] text-ink sm:grid-cols-2 lg:grid-cols-3">
+          <div><span className="text-sage">Booked: </span><strong>{f.title || "—"}</strong></div>
+          <div><span className="text-sage">Date: </span>{f.date ? new Date(`${f.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—"}</div>
+          <div><span className="text-sage">People: </span>{f.people}</div>
+          <div><span className="text-sage">Paid: </span>${f.totalMXN.toLocaleString("en-US")} MXN · {f.paymentMethod || "—"}</div>
+          {f.stripeFee > 0 && <div><span className="text-sage">Stripe kept: </span>${f.stripeFee.toLocaleString("en-US")} → you received <strong>${(f.totalMXN - f.stripeFee).toLocaleString("en-US")}</strong></div>}
+          {f.stripeRef && <div className="truncate"><span className="text-sage">Stripe ID: </span><span className="font-mono text-[12px]">{f.stripeRef}</span></div>}
+        </div>
+      )}
       {!limited && <FillFromInvoice catalogs={catalogs} rate={f.fxRate} setRate={(n) => set("fxRate", n)} onFill={(fill) => setF((p) => applyFill(p, fill, catalogs.activities))} />}
       {!limited && (
         <>
