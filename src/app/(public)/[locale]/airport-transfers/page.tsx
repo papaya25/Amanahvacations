@@ -7,15 +7,13 @@ import Faq from "@/components/Faq";
 import { breadcrumbSchema, faqSchema, pageAlternates } from "@/lib/seo";
 import { translateMany } from "@/lib/i18n/translate";
 import { isLocale, type Locale } from "@/lib/i18n/config";
-import { getSavedTransfers } from "@/lib/content/addons";
 import Price from "@/components/Price";
 
-// Same defaults checkout uses if the admin never saved transfer settings.
-const DEFAULT_TIERS = [
+// Prices shown on this page only (Maher, 2026-12-27); checkout still uses Admin → Transfers.
+const TIERS = [
   { label: "1–3 people (per trip)", price: 1300 },
-  { label: "4–6 people (per trip)", price: 1500 },
-  { label: "7–8 people (per trip)", price: 1800 },
-  { label: "9+ people (per trip)", price: 2000 },
+  { label: "4–6 people (per trip)", price: 1700 },
+  { label: "7–8 people (per trip)", price: 2000 },
 ];
 
 export async function generateMetadata({
@@ -86,8 +84,7 @@ export default async function AirportTransfersPage({
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : "en";
 
-  const saved = await getSavedTransfers();
-  const tiers = saved?.tiers?.filter((t) => t.price > 0).length ? saved.tiers.filter((t) => t.price > 0) : DEFAULT_TIERS;
+  const tiers = TIERS;
   const FAQS = faqsFor(tiers);
 
   const texts = await translateMany(
