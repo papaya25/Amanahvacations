@@ -199,7 +199,7 @@ export default async function AirportTransfersPage({
           <h2 className="font-serif text-[clamp(24px,2.6vw,36px)] font-semibold text-white">
             {priceTitle1} <em className="italic text-gold">{priceTitle2}</em>
           </h2>
-          <div className="mx-auto mt-6 grid max-w-[560px] gap-3 sm:grid-cols-2">
+          <div className="mx-auto mt-6 grid max-w-[780px] gap-3 sm:grid-cols-3">
             {tiers.map((t, i) => (
               <div key={t.label} className="rounded-[16px] border border-white/15 bg-white/[0.04] px-5 py-4">
                 <div className="font-serif text-[30px] font-semibold text-gold">
