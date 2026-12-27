@@ -120,10 +120,12 @@ function OverviewTab({ rows, taxRate, expenses }: { rows: AcctRow[]; taxRate: Ta
   let totalFees = 0;
   let tax = 0;
   const missing = new Set<string>();
+  // A ticket paid in two parts carries its cost on one line only: don't flag the other.
+  const costed = new Set(rows.filter((r) => r.cost > 0).map((r) => `${r.groupKey}|${r.date}|${r.service}`));
   const perMonth = new Map<string, { revenue: number; cost: number }>();
   for (const r of rows) {
     const c = r.cost + r.fee + r.commission;
-    if (!r.cost && r.charged > 0 && r.service !== "Other") missing.add(`${r.name || "—"} · ${r.description || r.service}`);
+    if (!r.cost && r.charged > 0 && r.service !== "Other" && !costed.has(`${r.groupKey}|${r.date}|${r.service}`)) missing.add(`${r.name || "—"} · ${r.description || r.service}`);
     revenue += r.charged;
     totalCost += c;
     tax += rowMath(r, taxRate).tax;
