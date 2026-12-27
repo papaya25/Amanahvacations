@@ -263,6 +263,10 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
     // Insert with a fresh id; regenerate on the (rare) id collision. The first
     // attempt reuses the id already sent to TutCasa as partnerRef.
+    // The airport-transfer add-on becomes its own transfer job (below), not a
+    // 0-MXN line inside the tour; emails still list it from `items`.
+    const transferLine = items.find((it) => it.title === "Private Airport Transfer" && !(Number(it.total) > 0));
+    const savedItems = transferLine ? items.filter((it) => it !== transferLine) : items;
     let orderId: string | null = null;
     for (let attempt = 0; attempt < 5 && !orderId; attempt++) {
       const id = attempt === 0 ? candidateId : newOrderId();
@@ -270,7 +274,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         id,
         user_id: sessionUser?.id ?? null,
         status: onlinePayment ? "Pending payment" : "Pending confirmation",
-        items,
+        items: savedItems,
         subtotal,
         discount,
         discount_label: discountLabel ?? null,
@@ -292,6 +296,28 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       }
     }
     if (!orderId) return { ok: false, error: "We couldn't save your booking. Please try again." };
+
+    // Airport transfer → "Requested" on admin's Airport transfers page; the team
+    // sets the date, driver and price, then confirms. Best-effort.
+    if (transferLine) {
+      const flight = transferLine.details.find((d) => d.startsWith("Flight: "))?.slice(8).trim().slice(0, 200) || null;
+      const people = Math.max(1, transferLine.people || 1);
+      const booked = savedItems.map((it) => it.title).join(" + ");
+      const { error: trErr } = await supabase.from("tutcasa_transfers").insert({
+        transfer_id: `manual-${Date.now()}`,
+        ref: orderId,
+        full_name: input.name.trim(),
+        kind: "pickup",
+        flight_number: flight,
+        passengers: people,
+        adults: people,
+        guest_phone: input.whatsapp?.trim() || null,
+        note: `Website booking ${orderId}${booked ? ` (${booked})` : ""}. Set the date, driver and price, then confirm.${input.notes?.trim() ? ` Client notes: ${input.notes.trim().slice(0, 300)}` : ""}`,
+        acct: { source: "Website", order: orderId },
+        status: "requested",
+      });
+      if (trErr) console.error("placeOrder transfer:", trErr.message);
+    }
 
     // Request-to-book stays: tell guest/Amanah/TutCasa a request is pending
     // (nothing charged for it — payment link follows owner approval).

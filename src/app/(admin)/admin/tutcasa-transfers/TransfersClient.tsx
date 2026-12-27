@@ -211,7 +211,9 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
           <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">
             {job.kind === "dropoff" ? "🛫 Drop-off" : "🛬 Pickup"}
           </span>
-          {isManual && (
+          {job.acct?.order ? (
+            <a href={`/admin/orders?open=${encodeURIComponent(job.acct.order)}`} className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest hover:underline">🌐 Website booking {job.acct.order}</a>
+          ) : isManual && (
             <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">✍️ Manual</span>
           )}
           {job.acct?.inPackage ? (
@@ -326,10 +328,11 @@ function JobCard({ job, partnerNames, highlight }: { job: TransferJob; partnerNa
 
       {active && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {job.status !== "confirmed" && !isManual && (
+          {job.status !== "confirmed" && (
             <button
               onClick={() => run(() => confirmTransfer(job.transfer_id))}
-              disabled={busy}
+              disabled={busy || !job.travel_date}
+              title={job.travel_date ? undefined : "Add the date first (Edit)"}
               className="rounded-full bg-forest px-4 py-2 text-[12.5px] font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
             >
               ✓ Confirm
