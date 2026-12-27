@@ -300,22 +300,43 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     // Airport transfer → "Requested" on admin's Airport transfers page; the team
     // sets the date, driver and price, then confirms. Best-effort.
     if (transferLine) {
-      const flight = transferLine.details.find((d) => d.startsWith("Flight: "))?.slice(8).trim().slice(0, 200) || null;
+      const m = transferLine.meta ?? {};
+      const day = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+      const txt = (v?: string) => v?.trim().slice(0, 200) || null;
       const people = Math.max(1, transferLine.people || 1);
       const booked = savedItems.map((it) => it.title).join(" + ");
-      const { error: trErr } = await supabase.from("tutcasa_transfers").insert({
-        transfer_id: `manual-${Date.now()}`,
+      const clientNotes = input.notes?.trim() ? ` Client notes: ${input.notes.trim().slice(0, 300)}` : "";
+      const base = {
         ref: orderId,
         full_name: input.name.trim(),
-        kind: "pickup",
-        flight_number: flight,
         passengers: people,
         adults: people,
         guest_phone: input.whatsapp?.trim() || null,
-        note: `Website booking ${orderId}${booked ? ` (${booked})` : ""}. Set the date, driver and price, then confirm.${input.notes?.trim() ? ` Client notes: ${input.notes.trim().slice(0, 300)}` : ""}`,
         acct: { source: "Website", order: orderId },
         status: "requested",
-      });
+      };
+      const now = Date.now();
+      const rows = [
+        {
+          ...base,
+          transfer_id: `manual-${now}`,
+          kind: "pickup",
+          travel_date: day(m.arrival_date),
+          flight_number: txt(m.arrival_flight),
+          note: `Website booking ${orderId}${booked ? ` (${booked})` : ""}. ${m.trip === "round" ? "Round trip: arrival." : "One way."} Set the driver and price, then confirm.${clientNotes}`,
+        },
+        ...(m.trip === "round"
+          ? [{
+              ...base,
+              transfer_id: `manual-${now + 1}`,
+              kind: "dropoff",
+              travel_date: day(m.departure_date),
+              flight_number: txt(m.departure_flight),
+              note: `Website booking ${orderId}${booked ? ` (${booked})` : ""}. Round trip: departure. Set the hotel pick-up time, driver and price, then confirm.${clientNotes}`,
+            }]
+          : []),
+      ];
+      const { error: trErr } = await supabase.from("tutcasa_transfers").insert(rows);
       if (trErr) console.error("placeOrder transfer:", trErr.message);
     }
 

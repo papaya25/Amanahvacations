@@ -64,6 +64,10 @@ export default function CheckoutClient({
   const [promoError, setPromoError] = useState("");
   const [transfer, setTransfer] = useState(false);
   const [flightInfo, setFlightInfo] = useState("");
+  const [roundTrip, setRoundTrip] = useState(false);
+  const [arrivalDate, setArrivalDate] = useState("");
+  const [departureDate, setDepartureDate] = useState("");
+  const [departureFlight, setDepartureFlight] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
@@ -82,7 +86,9 @@ export default function CheckoutClient({
   const total = Math.max(0, subtotal - discount);
   const emailValid = /.+@.+\..+/.test(email);
   const validContact = name.trim() && emailValid;
-  const canPlace = Boolean(validContact) && agreed && items.length > 0;
+  // A ticked transfer needs its date(s) so the team can schedule the driver.
+  const transferReady = !(transfer && showTransferOffer) || (Boolean(arrivalDate) && (!roundTrip || departureDate >= arrivalDate));
+  const canPlace = Boolean(validContact) && agreed && items.length > 0 && transferReady;
 
   // Field-level warnings appear once the visitor has interacted with a field,
   // so they see exactly what's missing or incomplete.
@@ -140,10 +146,17 @@ export default function CheckoutClient({
             kind: "activity" as const,
             title: "Private Airport Transfer",
             details: [
-              "Cancún Airport ↔ your accommodation",
-              flightInfo.trim() ? `Flight: ${flightInfo.trim()}` : "Flight details to be confirmed",
+              roundTrip ? "Round trip: Cancún Airport ↔ your accommodation" : "One way: Cancún Airport → your accommodation",
+              `Arrival: ${arrivalDate}${flightInfo.trim() ? ` · ${flightInfo.trim()}` : ""}`,
+              ...(roundTrip ? [`Departure: ${departureDate}${departureFlight.trim() ? ` · ${departureFlight.trim()}` : ""}`] : []),
               "Price confirmed by our team (not charged now)",
             ],
+            meta: {
+              trip: roundTrip ? "round" : "one",
+              arrival_date: arrivalDate,
+              arrival_flight: flightInfo.trim(),
+              ...(roundTrip ? { departure_date: departureDate, departure_flight: departureFlight.trim() } : {}),
+            },
             total: 0,
             people: items[0]?.people ?? 1,
           },
@@ -287,17 +300,57 @@ export default function CheckoutClient({
             </span>
           </label>
           {transfer && (
-            <div className="mt-4">
-              <label htmlFor="co-flight" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
-                {dict.co_flight_label}
-              </label>
-              <input
-                id="co-flight"
-                value={flightInfo}
-                onChange={(e) => setFlightInfo(e.target.value)}
-                className={inputCls}
-                placeholder={dict.co_flight_ph}
-              />
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <fieldset className="sm:col-span-2">
+                <legend className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">{dict.co_trip_label}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {[false, true].map((rt) => (
+                    <label
+                      key={String(rt)}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 py-2 text-[13px] font-medium transition ${
+                        roundTrip === rt ? "border-forest bg-forest/[0.04] text-ink" : "border-sand text-sage hover:border-forest/40"
+                      }`}
+                    >
+                      <input type="radio" name="co-trip" checked={roundTrip === rt} onChange={() => setRoundTrip(rt)} className="h-4 w-4 accent-forest" />
+                      {rt ? dict.co_trip_round : dict.co_trip_one}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor="co-arrival" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
+                  {dict.co_arrival_date} *
+                </label>
+                <input id="co-arrival" type="date" required value={arrivalDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setArrivalDate(e.target.value)} className={inputCls} />
+              </div>
+              <div>
+                <label htmlFor="co-flight" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
+                  {dict.co_flight_label}
+                </label>
+                <input
+                  id="co-flight"
+                  value={flightInfo}
+                  onChange={(e) => setFlightInfo(e.target.value)}
+                  className={inputCls}
+                  placeholder={dict.co_flight_ph}
+                />
+              </div>
+              {roundTrip && (
+                <>
+                  <div>
+                    <label htmlFor="co-departure" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
+                      {dict.co_departure_date} *
+                    </label>
+                    <input id="co-departure" type="date" required value={departureDate} min={arrivalDate || new Date().toISOString().slice(0, 10)} onChange={(e) => setDepartureDate(e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <label htmlFor="co-dep-flight" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[1.5px] text-forest">
+                      {dict.co_departure_flight}
+                    </label>
+                    <input id="co-dep-flight" value={departureFlight} onChange={(e) => setDepartureFlight(e.target.value)} className={inputCls} placeholder={dict.co_departure_ph} />
+                  </div>
+                </>
+              )}
             </div>
           )}
         </section>
