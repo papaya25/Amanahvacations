@@ -163,6 +163,7 @@ export const EN_DICT = {
   co_placing: "Placing order…",
   co_place_order: "Place Order →",
   co_enter_name_email: "Enter your name and email to continue.",
+  co_transfer_dates: "Add your arrival date for the airport transfer (and your departure date for a round trip).",
   co_accept_terms: "Please accept the terms above to place your order.",
   co_secure: "Secure checkout · your details are never shared",
   pay_stripe_name: "Credit / Debit Card",

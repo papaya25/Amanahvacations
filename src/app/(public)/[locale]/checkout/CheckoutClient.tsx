@@ -532,6 +532,10 @@ export default function CheckoutClient({
             <p className="mt-2 text-center text-[11.5px] text-sage">
               {dict.co_accept_terms}
             </p>
+          ) : !transferReady ? (
+            <p className="mt-2 text-center text-[11.5px] text-terracotta">
+              {dict.co_transfer_dates}
+            </p>
           ) : null}
         </section>
         <div className="flex items-center justify-center gap-2 text-[11.5px] text-sage">
