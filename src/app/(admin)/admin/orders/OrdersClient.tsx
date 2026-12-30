@@ -86,6 +86,13 @@ function isoDate(raw?: string): string {
   return Number.isNaN(+t) ? "" : `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
 
+/** The day of the tour / park / check-in (earliest item date), not the day it was booked. */
+function tripDate(o: AdminOrder): string {
+  return (o.items ?? []).map((i) => isoDate(i.meta?.date || i.meta?.checkin)).filter(Boolean).sort()[0] ?? "";
+}
+const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const fmtMonth = (ym: string) => new Date(`${ym}-15T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
 /** Prefill the form from an existing order. */
 function fieldsFromOrder(o: AdminOrder, partners: PartnerOption[]): Fields {
   const items = o.items ?? [];
@@ -655,6 +662,14 @@ export default function OrdersClient({ initial, openId, tourOptions, packageOpti
   }, [openId]);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [month, setMonth] = useState("");
+  const dated = orders.map((o) => ({ o, day: tripDate(o) || o.created_at.slice(0, 10) }));
+  const months = [...new Set(dated.map((d) => d.day.slice(0, 7)))].sort().reverse();
+  const q = query.trim().toLowerCase();
+  const shown = dated
+    .filter(({ o, day }) => (!month || day.startsWith(month)) && (!q || [o.id, o.customer_name, o.customer_email, o.customer_whatsapp, ...(o.items ?? []).map((i) => i.title)].some((v) => v?.toLowerCase().includes(q))))
+    .sort((a, b) => b.day.localeCompare(a.day));
   const catalogs: Catalogs = { tour: tourOptions, package: packageOptions, park: parkOptions, activities: activityCatalog, invoices: invoiceOptions };
 
   const setStatus = async (id: string, status: string) => {
@@ -688,14 +703,39 @@ export default function OrdersClient({ initial, openId, tourOptions, packageOpti
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((o) => (
-            <div key={o.id} id={`order-${o.id}`} className={`scroll-mt-20 rounded-[18px] border bg-white ${o.id === openId ? "border-forest ring-2 ring-forest/20" : "border-sand"}`}>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="search"
+              aria-label="Find a booking"
+              placeholder="Find a booking: name, AMN number, email, phone or tour"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="min-w-[260px] flex-1 rounded-xl border-[1.5px] border-sand bg-white px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-forest"
+            />
+            <select
+              aria-label="Month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="rounded-xl border-[1.5px] border-sand bg-white px-3 py-2.5 text-[13px] text-ink outline-none focus:border-forest"
+            >
+              <option value="">All months</option>
+              {months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}
+            </select>
+          </div>
+          {shown.length === 0 && <p className="px-1 text-[13px] text-sage">No booking matches.</p>}
+          {shown.map(({ o, day }, i) => (
+            <div key={o.id}>
+            {(i === 0 || shown[i - 1].day.slice(0, 7) !== day.slice(0, 7)) && (
+              <h3 className="px-1 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-[2px] text-terracotta">{fmtMonth(day.slice(0, 7))}</h3>
+            )}
+            <div id={`order-${o.id}`} className={`scroll-mt-20 rounded-[18px] border bg-white ${o.id === openId ? "border-forest ring-2 ring-forest/20" : "border-sand"}`}>
               <button
                 onClick={() => setOpen(open === o.id ? null : o.id)}
                 className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-left"
               >
                 <span className="font-mono text-[13px] font-semibold text-ink">{o.id}</span>
-                <span className="text-[12.5px] text-sage">{fmtDate(o.created_at)}</span>
+                <span className="text-[12.5px] font-medium text-ink">{fmtDay(day)}</span>
+                <span className="text-[11.5px] text-sage">booked {fmtDate(o.created_at)}</span>
                 <span className="text-[13px] font-medium text-ink">{o.customer_name}</span>
                 <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[10.5px] font-bold text-forest">{orderType(o)}</span>
                 {o.source === "manual" && <span className="rounded-full bg-sand px-2 py-0.5 text-[10.5px] font-bold text-sage">Manual</span>}
@@ -832,6 +872,7 @@ export default function OrdersClient({ initial, openId, tourOptions, packageOpti
                   )}
                 </div>
               )}
+            </div>
             </div>
           ))}
         </div>
